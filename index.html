@@ -12483,7 +12483,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v21';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v22';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -12598,6 +12598,7 @@ function icsText(){const sc=SCH(),pad=n=>String(n).padStart(2,'0'),d=new Date(),
   const ev=(id,t,txt)=>{const x=new Date(t);return['BEGIN:VEVENT','UID:mygym-'+id+'@mygym','DTSTAMP:'+ymd+'T000000','DTSTART:'+ymd+'T'+pad(x.getHours())+pad(x.getMinutes())+'00','DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:'+txt,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+txt,'TRIGGER:PT0S','END:VALARM','END:VEVENT']};
   const sl=slots();return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MyGym//ES',...ev('mid',sl[0].t,'MyGym: guardar copia de seguridad (media jornada)'),...ev('end',sl[1].t,'MyGym: guardar copia de seguridad (cierre)'),'END:VCALENDAR'].join('\r\n')}
 const TRS=()=>S.trainers||(S.trainers=[]);
+const updBtn=()=>`<div class="sub ctr">MyGym ${esc(APP_VER)}</div><button class="ghost" data-act="updApp">Buscar actualización (no borra tus datos)</button>`;
 function supportCard(){return DEV_CARD?`<h2>Apoya el desarrollo</h2><div class="card"><div class="sub">MyGym lo mantiene una sola persona. Si te sirve, puedes colaborar con una transferencia desde Transfermóvil, la cantidad que quieras.</div><div class="mono big2">${esc(DEV_CARD.replace(/(\d{4})(?=\d)/g,'$1 '))}</div>${DEV_NAME?`<div class="sub">A nombre de ${esc(DEV_NAME)}</div>`:''}<button class="btn" data-act="copyDev">Copiar número de tarjeta</button><div class="note">En Transfermóvil: Transferir › A tarjeta › pega el número. Gracias por apoyar.</div></div>`:''}
 function wodCard(){const own=S.mode==='gestor',last=(S.wods||[]).filter(w=>w.sc===(own?'g':'t')).slice(-1)[0];
   return`<h2>WOD del día</h2><div class="card"><div class="sub">${own?'Lo verán todos tus socios.':'Lo verán los socios que te asignó el dueño.'} Se envía como un código por WhatsApp.</div>${own?'':`<div class="sub">Tu código de entrenador: <b>${esc(S.dev.code)}</b> (pásaselo al dueño).</div>`}<textarea id="wt" rows="4" maxlength="700" placeholder="Ej: 5 rondas: 10 sentadillas, 10 flexiones, 200 m trote">${last&&last.d===dayNum()?esc(last.tx):''}</textarea><button class="btn" data-act="mkWod">Crear código del WOD</button><div id="wodout"></div></div>`}
@@ -12738,7 +12739,7 @@ function puertaView(){
 <div id="res"></div>
 <button class="ghost" data-act="manual">Entrada manual</button><div id="man"></div>
 <h2>Entradas de hoy</h2><div class="list" id="last">${lastHtml(mine)}</div>
-${S.mode==='puerta'?`<h2>Resumen para el dueño</h2><div class="card"><div class="sub">${unsent} entradas sin enviar</div><button class="btn" data-act="mkSum">Generar resumen</button><div id="sum"></div></div>${wodCard()}<button class="ghost" data-act="resetRole">Cambiar de rol o gimnasio</button>${supportCard()}`:''}`}
+${S.mode==='puerta'?`<h2>Resumen para el dueño</h2><div class="card"><div class="sub">${unsent} entradas sin enviar</div><button class="btn" data-act="mkSum">Generar resumen</button><div id="sum"></div></div>${wodCard()}<button class="ghost" data-act="resetRole">Cambiar de rol o gimnasio</button>${supportCard()}${updBtn()}`:''}`}
 function lastHtml(l){return l.length?l.map(a=>`<div class="row"><div class="grow nm">${esc(a.n)}${a.man?' <span class="sub">(manual)</span>':''}</div><div class="sub">${fmtTime(a.ts)}</div></div>`).join(''):'<div class="empty">Todavía no hay entradas hoy.</div>'}
 
 function sendView(){const l=UI.sq,m=memberById(l[0]);if(!m){UI.sq=null;return sociosView()}
@@ -12804,7 +12805,7 @@ function masView(){const l=licInfo();
 ${supportCard()}
 <h2>Licencia</h2><div class="card"><div class="sub">${l.trial?'Prueba gratuita':'Licencia activa'}: ${l.days} días restantes</div><div class="sub">Código de este teléfono</div><div class="mono big2">${esc(S.dev.code)}</div>
 <label for="lc">Nuevo código de activación</label><input id="lc" class="mono" placeholder="CG1L..." autocomplete="off" autocapitalize="off"><button class="btn" data-act="actLic">Activar</button></div>
-<button class="ghost" data-act="resetRole">Cambiar de rol (no borra los datos)</button><div class="sub ctr">MyGym ${esc(APP_VER)}</div><button class="ghost" data-act="updApp">Buscar actualización (no borra tus datos)</button>`}
+<button class="ghost" data-act="resetRole">Cambiar de rol (no borra los datos)</button>${updBtn()}`}
 
 function segView(){
   const b=bakStatus(),can=canPick();let auto='';
@@ -12847,7 +12848,7 @@ ${wodHtml(c)}
   h+=`<h2>${cs.length?'Agregar o renovar tarjeta':'Agregar tu tarjeta'}</h2><div class="card"><textarea id="ct" rows="3" placeholder="Pega aquí el código de tu tarjeta (CG1M...) o de un WOD (CG1W...)"></textarea><button class="btn" data-act="addCard">Guardar tarjeta</button>
 <div class="camBox" id="cb"><video id="cv" muted playsinline></video></div><div class="sub" id="cm"></div><button class="ghost" data-act="camCard">Escanear un QR (tarjeta o WOD)</button><input type="file" id="qi" accept="image/*" hidden><button class="ghost" data-act="readQr">Leer un QR desde una imagen</button></div>
 ${cs.length?(c=>`<div class="card"><div class="nm">Mi foto</div><div class="sub">La foto sale en tu tarjeta cuando el gimnasio la acepte y te envíe la tarjeta renovada.</div>${c.pend?`<img class="ph big" alt="" src="${phSrc(c.pend)}"><div class="sub">Pendiente de que el gimnasio la acepte.</div><a class="btn as" target="_blank" rel="noopener" href="${wa('','Mi foto nueva para '+c.gn+':\n\n'+c.ptok)}">Enviar al gimnasio por WhatsApp</a>`:''}<input type="file" id="sf" accept="image/*" capture="user" hidden><button class="ghost" data-act="myPhoto">${c.pend?'Cambiar otra vez':'Cambiar mi foto'}</button></div>`)(cs.find(x=>x.g===UI.cardG)||cs[0]):''}${cs.length?`<button class="ghost" data-act="delCard" data-g="${esc((cs.find(x=>x.g===UI.cardG)||cs[0]).g)}">Quitar esta tarjeta</button>`:''}<button class="ghost" data-act="resetRole">Cambiar de rol</button>`;
-  return h+supportCard()}
+  return h+supportCard()+updBtn()}
 
 /* ---------- lógica de acciones ---------- */
 function storeWod(c,item){c.wods=c.wods||[];const k=x=>x.s+'|'+x.d,old=c.wods.find(x=>k(x)===k(item));
