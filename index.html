@@ -12713,8 +12713,11 @@ function puertaView(){
 ${S.mode==='puerta'?`<h2>Resumen para el dueño</h2><div class="card"><div class="sub">${unsent} entradas sin enviar</div><button class="btn" data-act="mkSum">Generar resumen</button><div id="sum"></div></div><button class="ghost" data-act="resetRole">Cambiar de rol o gimnasio</button>`:''}`}
 function lastHtml(l){return l.length?l.map(a=>`<div class="row"><div class="grow nm">${esc(a.n)}${a.man?' <span class="sub">(manual)</span>':''}</div><div class="sub">${fmtTime(a.ts)}</div></div>`).join(''):'<div class="empty">Todavía no hay entradas hoy.</div>'}
 
-function sociosView(){const q=UI.q.toLowerCase();
-  return`<input id="sq" placeholder="Buscar socio" value="${esc(UI.q)}" autocomplete="off"><button class="btn" data-act="newM">Nuevo socio</button><div class="list" id="ml">${membersList(q)}</div>`}
+function sendView(){const l=UI.sq,m=memberById(l[0]);if(!m){UI.sq=null;return sociosView()}
+  return`<h2>Enviar tarjetas por WhatsApp</h2><div class="card"><div class="sub">Faltan ${l.length}. Cada tarjeta va en un mensaje aparte, con el nombre del socio al inicio, para el grupo.</div><div class="num">${esc(m.name)}</div>
+<button class="btn" data-act="sendOne">Enviar la tarjeta de ${esc(m.name)}</button><button class="ghost" data-act="skipOne">Saltar</button><button class="ghost" data-act="stopSend">Terminar</button></div>`}
+function sociosView(){if(UI.sq&&UI.sq.length)return sendView();const q=UI.q.toLowerCase();
+  return`<button class="ghost" data-act="sendAll">Enviar todas las tarjetas, una por mensaje</button><input id="sq" placeholder="Buscar socio" value="${esc(UI.q)}" autocomplete="off"><button class="btn" data-act="newM">Nuevo socio</button><div class="list" id="ml">${membersList(q)}</div>`}
 function membersList(q){const l=S.members.filter(m=>m.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'es'));
   return l.length?l.map(m=>`<button class="row btnrow" data-act="openM" data-id="${m.id}"><div class="grow"><div class="nm">${esc(m.name)}</div><div class="s">${esc((planById(m.plan)||{}).name||'Sin plan')}</div></div>${chip(m)}</button>`).join(''):'<div class="empty">No hay socios todavía.</div>'}
 function memberForm(m){return`<h2>${m?'Editar socio':'Nuevo socio'}</h2>
@@ -12808,6 +12811,8 @@ function importCard(text){
   const p=parsePayload(text,'CG1M.');
   if(!p||p[0]!=='m'||p.length<11){toast('Ese código no es una tarjeta válida');return false}
   const key=p[1];let c=S.cards.find(x=>x.g===key);
+  if(c&&c.m!==p[3]){toast('Esta tarjeta es de '+p[4]+', no tuya. Tu tarjeta de '+c.gn+' es la de '+c.n+'. Si te equivocaste antes, bórrala e importa la correcta.');return false}
+  if(!c&&!confirm('Esta tarjeta es de '+p[4]+' ('+p[2]+'). ¿Eres tú?')){toast('Tarjeta no guardada. Pídele al gimnasio la tuya.');return false}
   if(!c){c={g:key,gn:p[2],m:p[3],n:p[4],plan:p[5],exp:0,att:0,rc:[],upd:0,tok:''};S.cards.push(c)}
   if(p[10]>=c.upd){c.gn=p[2];c.n=p[4];c.plan=p[5];c.exp=p[6];c.att=p[9];c.upd=p[10];c.tok=String(text).trim().replace(/\s+/g,'')}
   if(p[7]>0&&!c.rc.some(r=>r[0]===p[7]&&r[1]===p[8]))c.rc.push([p[7],p[8]]);
@@ -12864,6 +12869,9 @@ const actions={
     if(d.id){const m=memberById(d.id);m.name=n;m.phone=val('mp');m.plan=val('mpl');UI.mid=m.id}
     else{const m={id:rid(6),name:n,phone:val('mp'),plan:val('mpl'),exp:0,created:now()};S.members.push(m);UI.mid=m.id}
     save();UI.flash='Socio guardado';render()},
+  sendAll(){UI.sq=S.members.slice().sort((a,b)=>a.name.localeCompare(b.name,'es')).map(m=>m.id);if(!UI.sq.length){toast('No hay socios');UI.sq=null;return}render()},
+  sendOne(){const m=memberById(UI.sq[0]);if(!m)return;window.open(wa('','Tarjeta MyGym de '+m.name+':\n\n'+memberToken(m)),'_blank');UI.sq.shift();if(!UI.sq.length)UI.sq=null;render()},
+  skipOne(){UI.sq.shift();if(!UI.sq.length)UI.sq=null;render()},stopSend(){UI.sq=null;render()},
   copyTok(d){copyText(memberToken(memberById(d.id)))},
   payFor(d){UI.tab='caja';UI.mid=d.id;render()},
   meth(d){$('#me').classList.toggle('on',d.m==='e');$('#mt').classList.toggle('on',d.m==='t');calcPay()},
