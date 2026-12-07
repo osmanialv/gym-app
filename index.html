@@ -79,6 +79,8 @@ nav button.on{color:#17653F;font-weight:600}
 .lg{width:44px;height:44px;border-radius:10px;margin-right:10px;flex:0 0 auto;background:#fff}.lg.big{width:96px;height:96px;display:block;margin:6px 0}.infoHead{display:flex;align-items:center;gap:10px;margin-bottom:6px}.trRow.off{opacity:.6}.trRow select,.trRow input{width:100%}
 
 textarea[data-grow]{overflow:hidden;resize:none;min-height:96px}
+
+details.hist{display:block}details.hist summary{cursor:pointer;padding:4px 0}details.hist .wod{margin:8px 0}
 </style>
 </head>
 <body>
@@ -12487,7 +12489,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v23';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v24';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -12625,8 +12627,15 @@ function importAny(text){const tk=String(text).match(/CG1[A-Z]\.[A-Za-z0-9_.\-]+
   if(ok){UI.flash='Guardado';render()}return ok}
 const updBtn=()=>`<div class="sub ctr">MyGym ${esc(APP_VER)}</div><button class="ghost" data-act="updApp">Buscar actualización (no borra tus datos)</button>`;
 function supportCard(){return DEV_CARD?`<h2>Apoya el desarrollo</h2><div class="card"><div class="sub">MyGym lo mantiene una sola persona. Si te sirve, puedes colaborar con una transferencia desde Transfermóvil, la cantidad que quieras.</div><div class="mono big2">${esc(DEV_CARD.replace(/(\d{4})(?=\d)/g,'$1 '))}</div>${DEV_NAME?`<div class="sub">A nombre de ${esc(DEV_NAME)}</div>`:''}<button class="btn" data-act="copyDev">Copiar número de tarjeta</button><div class="note">En Transfermóvil: Transferir › A tarjeta › pega el número. Gracias por apoyar.</div></div>`:''}
+function wodOut(tx,d){const own=S.mode==='gestor';
+  const tok='CG1W.'+b64u(enc.encode(JSON.stringify(['w',S.gym.id,own?'g':'t',own?'':normCode(S.dev.code),S.dev.name||'Entrenador',d,tx,Math.floor(now()/60000)])));
+  S.wods=(S.wods||[]).filter(w=>!(w.sc===(own?'g':'t')&&w.d===d));S.wods.push({sc:own?'g':'t',d,tx,ts:now()});S.wods.sort((a,b)=>a.d-b.d);S.wods=S.wods.slice(-90);save(true);
+  const msg='WOD de '+S.gym.name+' · '+fmtDay(d)+':\n'+tx+'\n\nPara verlo en MyGym, pega este código en Soy socio:\n'+tok;
+  UI.wodTok=tok;UI.wodMsg=msg;const o=$('#wodout');if(o){o.innerHTML=`<div class="sub">WOD del ${fmtDay(d)}</div><div class="qr">${qrSvg(tok,230)}</div><div class="sub">Los socios lo escanean desde su app, o comparte la imagen del QR.</div><button class="btn" data-act="shareWodQr">Compartir QR como imagen</button><textarea rows="3" readonly id="wcode">${esc(tok)}</textarea><a class="btn as" target="_blank" rel="noopener" href="${wa('',msg)}">Enviar por WhatsApp</a><button class="ghost" data-act="copyWod">Copiar código</button>`;o.scrollIntoView&&o.scrollIntoView({block:'nearest'})}}
+function wodHist(){const own=S.mode==='gestor',l=(S.wods||[]).filter(x=>x.sc===(own?'g':'t'));if(!l.length)return'';
+  return`<h2>Historial de WOD</h2><div class="list">${l.map((w,i)=>({w,i})).reverse().slice(0,30).map(({w,i})=>`<details class="row hist"><summary><b>${w.d===dayNum()?'Hoy':fmtDay(w.d)}</b> · ${esc(w.tx.split('\n')[0].slice(0,40))}</summary><div class="wod">${esc(w.tx)}</div><button class="ghost" data-act="wodReuse" data-i="${i}">Usar como base</button><button class="ghost" data-act="wodResend" data-i="${i}">Ver código y QR de ese día</button></details>`).join('')}</div>`}
 function wodCard(){const own=S.mode==='gestor',last=(S.wods||[]).filter(w=>w.sc===(own?'g':'t')).slice(-1)[0];
-  return`<h2>WOD del día</h2><div class="card"><div class="sub">${own?'Lo verán todos tus socios.':'Lo verán los socios que te asignó el dueño.'} Se envía como un código por WhatsApp.</div>${own?'':`<div class="sub">Tu código de entrenador: <b>${esc(S.dev.code)}</b> (pásaselo al dueño).</div>`}<textarea id="wt" data-grow="1" rows="4" maxlength="700" placeholder="Ej: 5 rondas: 10 sentadillas, 10 flexiones, 200 m trote">${last&&last.d===dayNum()?esc(last.tx):''}</textarea><button class="btn" data-act="mkWod">Crear código del WOD</button><div id="wodout"></div></div>`}
+  return`<h2>WOD del día</h2><div class="card"><div class="sub">${own?'Lo verán todos tus socios.':'Lo verán los socios que te asignó el dueño.'} Se envía como un código por WhatsApp.</div>${own?'':`<div class="sub">Tu código de entrenador: <b>${esc(S.dev.code)}</b> (pásaselo al dueño).</div>`}<textarea id="wt" data-grow="1" rows="4" maxlength="700" placeholder="Ej: 5 rondas: 10 sentadillas, 10 flexiones, 200 m trote">${last&&last.d===dayNum()?esc(last.tx):''}</textarea><button class="btn" data-act="mkWod">Crear código del WOD</button><div id="wodout"></div></div>${wodHist()}`}
 function attChart(){const t=dayNum(),hrs=new Array(24).fill(0),wd=new Array(7).fill(0);let n=0;
   for(const a of S.att){if(dayNum(a.ts)<t-30)continue;{const m=memberById(a.m);if(m&&m.baja)continue}const d=new Date(a.ts);hrs[d.getHours()]++;wd[(d.getDay()+6)%7]++;n++}
   if(!n)return'<h2>Asistencia (30 días)</h2><div class="card"><div class="empty">Todavía no hay entradas para mostrar.</div></div>';
@@ -12882,6 +12891,8 @@ function scanText(t){return importAny(t)}
 function wodHtml(c){const w=c.wods||[],t=dayNum(),one=(sc,lab)=>{const x=w.filter(y=>y.s===sc).slice(-1)[0];return x?`<div class="card"><div class="nm">${lab}</div><div class="sub">${x.d===t?'Hoy':fmtDay(x.d)}${x.d<t-1?' · puede estar desactualizado':''}</div><div class="wod">${esc(x.tx)}</div></div>`:''};
   const a=one('g','WOD de '+esc(c.gn)),b=c.tr?one('t','WOD de '+esc(c.trn||'tu entrenador')):'';
   return`<h2>Hoy · WOD</h2>${a+b||'<div class="empty">Aún no hay WOD. Cuando el gimnasio lo envíe, pega el código en la casilla de abajo.</div>'}`}
+function wodHistHtml(c){const w=(c.wods||[]).slice().sort((a,b)=>b.d-a.d||a.s.localeCompare(b.s));if(!w.length)return'';
+  return`<h2>Historial de WOD</h2><div class="sub">Toca una fecha para ver ese WOD si faltaste.</div><div class="list">${w.slice(0,40).map(x=>`<details class="row hist"><summary><b>${x.d===dayNum()?'Hoy':fmtDay(x.d)}</b> · ${x.s==='g'?esc(c.gn):esc(x.a||'Entrenador')}</summary><div class="wod">${esc(x.tx)}</div></details>`).join('')}</div>`}
 function infoHtml(c){const i=c.info;if(!i)return`<h2>Mi gimnasio</h2><div class="empty">Aún no tienes la información del gimnasio. Pídesela al gimnasio y pégala aquí.</div>`;
   const pl=(i.plans||[]).map(x=>`<div class="row"><div class="grow nm">${esc(x[0])}</div><div class="sub">${money(x[1])} ${esc(x[2])} · ${x[3]} días</div></div>`).join('');
   return`<h2>Mi gimnasio</h2><div class="card"><div class="infoHead">${i.logo?`<img class="lg" alt="" src="${logoSrc(i.logo)}">`:''}<div><div class="nm big3">${esc(c.gn)}</div><div class="sub">${esc(i.hrs||'')}</div></div></div>
@@ -12898,6 +12909,7 @@ ${wodHtml(c)}
 <span class="chip ${ok?(c.exp-t<=7?'warn':'ok'):'bad'}">${ok?'Al día hasta '+fmtDay(c.exp):(c.exp?'Vencida el '+fmtDay(c.exp):'Sin pago')}</span><div class="sub">${esc(c.plan)} · Muéstralo en la puerta. Funciona sin conexión.</div></div>
 <div class="two"><div class="card"><div class="sub">Entradas (30 días)</div><div class="num">${c.att}</div></div><div class="card"><div class="sub">Último pago</div><div class="nm">${c.rc.length?money(c.rc[c.rc.length-1][0])+' · '+fmtDay(c.rc[c.rc.length-1][1]):'—'}</div></div></div>
 <div class="sub">Información actualizada por tu gimnasio el ${fmtDay(dayNum(c.upd*60000))}. Para ver pagos nuevos, importa la tarjeta renovada que te envíe el gimnasio.</div>
+${wodHistHtml(c)}
 ${infoHtml(c)}
 <h2>Mis pagos</h2><div class="list">${c.rc.length?c.rc.slice().reverse().slice(0,8).map(r=>`<div class="row"><div class="grow nm">${money(r[0])} CUP</div><div class="sub">${fmtDay(r[1])}</div></div>`).join(''):'<div class="empty">Sin pagos registrados.</div>'}</div>`}
   h+=`<h2>${cs.length?'Agregar o renovar tarjeta':'Agregar tu tarjeta'}</h2><div class="card"><textarea id="ct" rows="3" placeholder="Pega aquí el código de tu tarjeta (CG1M...) o de un WOD (CG1W...)"></textarea><button class="btn" data-act="addCard">Guardar tarjeta</button>
@@ -12907,7 +12919,7 @@ ${cs.length?(c=>`<div class="card"><div class="nm">Mi foto</div><div class="sub"
 
 /* ---------- lógica de acciones ---------- */
 function storeWod(c,item){c.wods=c.wods||[];const k=x=>x.s+'|'+x.d,old=c.wods.find(x=>k(x)===k(item));
-  if(old){if(item.ts>=old.ts)Object.assign(old,item)}else c.wods.push(item);c.wods.sort((a,b)=>a.d-b.d);c.wods=c.wods.slice(-8)}
+  if(old){if(item.ts>=old.ts)Object.assign(old,item)}else c.wods.push(item);c.wods.sort((a,b)=>a.d-b.d||a.s.localeCompare(b.s));c.wods=c.wods.slice(-120)}
 function importWod(text){const p=parsePayload(text,'CG1W.');if(!p||p[0]!=='w'||p.length<8){toast('Ese código no es un WOD válido');return false}
   const c=S.cards.find(x=>x.g===p[1]);if(!c){toast('Primero agrega tu tarjeta de ese gimnasio');return false}
   if(p[2]==='t'&&!c.tr){UI.warn='Este WOD es del entrenador '+p[4]+', pero no tienes entrenador personal asignado en '+c.gn+'. Si crees que es un error, habla con tu gimnasio.';render();return false}
@@ -12997,18 +13009,9 @@ const actions={
   pickLogo(){$('#lgf').click()},noLogo(){INF().logo='';save();render()},
   saveInfo(){const i=INF();i.hrs=val('gi_h');i.addr=val('gi_a');i.soc=val('gi_s');i.promo=val('gi_p');save();UI.flash='Información guardada';render()},
   delTrainer(d){if(!confirm('¿Quitar este entrenador? Sus socios quedan sin entrenador personal.'))return;S.trainers=TRS().filter(t=>t.id!==d.id);S.members.forEach(m=>{if(m.tr===d.id)m.tr=''});save();render()},
-  mkWod(){const tx=val('wt');if(!tx){toast('Escribe el WOD');return}const own=S.mode==='gestor',d=dayNum();
-    const tok='CG1W.'+b64u(enc.encode(JSON.stringify(['w',S.gym.id,own?'g':'t',own?'':normCode(S.dev.code),S.dev.name||'Entrenador',d,tx,Math.floor(now()/60000)])));
-    S.wods=(S.wods||[]).filter(w=>!(w.sc===(own?'g':'t')&&w.d===d));S.wods.push({sc:own?'g':'t',d,tx,ts:now()});S.wods=S.wods.slice(-14);save(true);
-    const msg='WOD de '+S.gym.name+' · '+fmtDay(d)+':\n'+tx+'\n\nPara verlo en MyGym, pega este código en Soy socio:\n'+tok;
-    UI.wodTok=tok;UI.wodMsg=msg;$('#wodout').innerHTML=`<div class="qr">${qrSvg(tok,230)}</div><div class="sub">Los socios lo escanean desde su app, o comparte la imagen del QR.</div><button class="btn" data-act="shareWodQr">Compartir QR como imagen</button><textarea rows="3" readonly id="wcode">${esc(tok)}</textarea><a class="btn as" target="_blank" rel="noopener" href="${wa('',msg)}">Enviar por WhatsApp</a><button class="ghost" data-act="copyWod">Copiar código</button>`},
-  async updApp(){toast('Buscando actualización…');try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister();const ks=await caches.keys();for(const k of ks)await caches.delete(k)}catch(e){}
-    setTimeout(()=>location.reload(),400)},
-  okWarn(){UI.warn='';render()},
-  async shareWodQr(){if(!UI.wodTok)return;try{const blob=await qrPng(UI.wodTok),f=new File([blob],'wod-'+dayNum()+'.png',{type:'image/png'});
-      if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:'WOD de '+S.gym.name+'. Escanéalo con MyGym (Soy socio › Escanear).'});
-      else{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}}catch(e){}},
-  readQr(){$('#qi').click()},
+  mkWod(){const tx=val('wt');if(!tx){toast('Escribe el WOD');return}wodOut(tx,dayNum())},
+  wodResend(d){const w=(S.wods||[]).filter(x=>x.sc===(S.mode==='gestor'?'g':'t'))[+d.i];if(w)wodOut(w.tx,w.d)},
+  wodReuse(d){const w=(S.wods||[]).filter(x=>x.sc===(S.mode==='gestor'?'g':'t'))[+d.i],e=$('#wt');if(w&&e){e.value=w.tx;growEl(e);e.focus();toast('Listo: edítalo y crea el código de hoy')}},
   copyWod(){copyText(val('wcode'))},
   copyDev(){copyText(DEV_CARD)},
   copyTok(d){copyText(memberToken(memberById(d.id))+'\n'+infoToken())},
