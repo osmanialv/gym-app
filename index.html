@@ -74,6 +74,7 @@ nav button.on{color:#17653F;font-weight:600}
 .wod{white-space:pre-wrap;font-size:16px;line-height:1.4;margin-top:6px}
 .sumg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}.sumg .num{font-size:20px}
 .bars{display:flex;align-items:flex-end;gap:2px;height:76px;margin:8px 0}.bc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}.bb{width:100%;background:#17653F;border-radius:3px 3px 0 0}.bl{font-size:10px;color:#5B6068;height:12px}
+.warnBox{background:#FBEFD9;color:#8A4B0B;border-radius:14px;padding:14px;margin:10px 0}.warnBox div{margin:6px 0 10px}
 </style>
 </head>
 <body>
@@ -12482,7 +12483,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v19';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v20';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -12599,7 +12600,7 @@ function icsText(){const sc=SCH(),pad=n=>String(n).padStart(2,'0'),d=new Date(),
 const TRS=()=>S.trainers||(S.trainers=[]);
 function supportCard(){return DEV_CARD?`<h2>Apoya el desarrollo</h2><div class="card"><div class="sub">MyGym lo mantiene una sola persona. Si te sirve, puedes colaborar con una transferencia desde Transfermóvil, la cantidad que quieras.</div><div class="mono big2">${esc(DEV_CARD.replace(/(\d{4})(?=\d)/g,'$1 '))}</div>${DEV_NAME?`<div class="sub">A nombre de ${esc(DEV_NAME)}</div>`:''}<button class="btn" data-act="copyDev">Copiar número de tarjeta</button><div class="note">En Transfermóvil: Transferir › A tarjeta › pega el número. Gracias por apoyar.</div></div>`:''}
 function wodCard(){const own=S.mode==='gestor',last=(S.wods||[]).filter(w=>w.sc===(own?'g':'t')).slice(-1)[0];
-  return`<h2>WOD del día</h2><div class="card"><div class="sub">${own?'Lo verán todos tus socios.':'Lo verán los socios que te asignó el dueño.'} Se envía como un código por WhatsApp.</div>${own?'':`<div class="sub">Tu código de entrenador: <b>${esc(S.dev.code)}</b> (pásaselo al dueño).</div>`}<textarea id="wt" rows="4" maxlength="900" placeholder="Ej: 5 rondas: 10 sentadillas, 10 flexiones, 200 m trote">${last&&last.d===dayNum()?esc(last.tx):''}</textarea><button class="btn" data-act="mkWod">Crear código del WOD</button><div id="wodout"></div></div>`}
+  return`<h2>WOD del día</h2><div class="card"><div class="sub">${own?'Lo verán todos tus socios.':'Lo verán los socios que te asignó el dueño.'} Se envía como un código por WhatsApp.</div>${own?'':`<div class="sub">Tu código de entrenador: <b>${esc(S.dev.code)}</b> (pásaselo al dueño).</div>`}<textarea id="wt" rows="4" maxlength="700" placeholder="Ej: 5 rondas: 10 sentadillas, 10 flexiones, 200 m trote">${last&&last.d===dayNum()?esc(last.tx):''}</textarea><button class="btn" data-act="mkWod">Crear código del WOD</button><div id="wodout"></div></div>`}
 function attChart(){const t=dayNum(),hrs=new Array(24).fill(0),wd=new Array(7).fill(0);let n=0;
   for(const a of S.att){if(dayNum(a.ts)<t-30)continue;const d=new Date(a.ts);hrs[d.getHours()]++;wd[(d.getDay()+6)%7]++;n++}
   if(!n)return'<h2>Asistencia (30 días)</h2><div class="card"><div class="empty">Todavía no hay entradas para mostrar.</div></div>';
@@ -12823,23 +12824,28 @@ function segView(){
 <label for="np2">Repite el PIN</label><input id="np2" type="password" inputmode="numeric" autocomplete="off">
 <div class="note">Si olvidas el PIN no hay forma de recuperar los datos. Con 4 dígitos sería fácil adivinarlo, por eso se piden 6 o más.</div>
 <button class="btn" data-act="setPin">${K?'Cambiar PIN':'Activar PIN'}</button>${K?'<button class="ghost" data-act="lockNow">Bloquear ahora</button>':''}</div>`}
+function qrPng(text){return new Promise((ok,no)=>{const q=qrcode(0,'L');q.addData(text);q.make();const n=q.getModuleCount(),m=10,pad=4*m,size=n*m+pad*2,c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,size,size);x.fillStyle='#000';
+  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(pad+k*m,pad+r*m,m,m);c.toBlob(b=>b?ok(b):no(),'image/png')})}
+function readQrFile(file){return new Promise(ok=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const sc=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
+  const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);const d=x.getImageData(0,0,c.width,c.height),r=jsQR(d.data,d.width,d.height);ok(r&&r.data?r.data:null)};im.onerror=()=>ok(null);im.src=u})}
+function scanText(t){t=String(t).trim();if(t.startsWith('CG1W.'))return importWod(t);if(t.startsWith('CG1M.')){if(importCard(t)){UI.flash='Tarjeta guardada';render();return true}return false}toast('Ese QR no es de MyGym');return false}
 function wodHtml(c){const w=c.wods||[],t=dayNum(),one=(sc,lab)=>{const x=w.filter(y=>y.s===sc).slice(-1)[0];return x?`<div class="card"><div class="nm">${lab}</div><div class="sub">${x.d===t?'Hoy':fmtDay(x.d)}${x.d<t-1?' · puede estar desactualizado':''}</div><div class="wod">${esc(x.tx)}</div></div>`:''};
   const a=one('g','WOD de '+esc(c.gn)),b=c.tr?one('t','WOD de '+esc(c.trn||'tu entrenador')):'';
-  return`<h2>WOD</h2>${a+b||'<div class="empty">Aún no hay WOD. Cuando el gimnasio lo envíe, pega el código en la casilla de abajo.</div>'}`}
+  return`<h2>Hoy · WOD</h2>${a+b||'<div class="empty">Aún no hay WOD. Cuando el gimnasio lo envíe, pega el código en la casilla de abajo.</div>'}`}
 function socioView(){
   const cs=S.cards;
   let h='';
   if(cs.length){
     const c=cs.find(x=>x.g===UI.cardG)||cs[0],t=dayNum(),ok=c.exp>=t;
-    h+=`<div class="chips">${cs.map(x=>`<button class="${x.g===c.g?'on':''}" data-act="pickCard" data-g="${esc(x.g)}">${esc(x.gn)}</button>`).join('')}</div>
+    h+=(UI.warn?`<div class="warnBox"><b>⚠️ Atención</b><div>${esc(UI.warn)}</div><button class="ghost" data-act="okWarn">Entendido</button></div>`:'')+`<div class="chips">${cs.map(x=>`<button class="${x.g===c.g?'on':''}" data-act="pickCard" data-g="${esc(x.g)}">${esc(x.gn)}</button>`).join('')}</div>
+${wodHtml(c)}
 <div class="card ctr">${c.ph?`<img class="ph big" alt="" src="${phSrc(c.ph)}">`:''}<div class="qr">${qrSvg(c.tok,250)}</div><div class="nm big3">${esc(c.n)}</div>
 <span class="chip ${ok?(c.exp-t<=7?'warn':'ok'):'bad'}">${ok?'Al día hasta '+fmtDay(c.exp):(c.exp?'Vencida el '+fmtDay(c.exp):'Sin pago')}</span><div class="sub">${esc(c.plan)} · Muéstralo en la puerta. Funciona sin conexión.</div></div>
 <div class="two"><div class="card"><div class="sub">Entradas (30 días)</div><div class="num">${c.att}</div></div><div class="card"><div class="sub">Último pago</div><div class="nm">${c.rc.length?money(c.rc[c.rc.length-1][0])+' · '+fmtDay(c.rc[c.rc.length-1][1]):'—'}</div></div></div>
 <div class="sub">Información actualizada por tu gimnasio el ${fmtDay(dayNum(c.upd*60000))}. Para ver pagos nuevos, importa la tarjeta renovada que te envíe el gimnasio.</div>
-${wodHtml(c)}
 <h2>Mis pagos</h2><div class="list">${c.rc.length?c.rc.slice().reverse().slice(0,8).map(r=>`<div class="row"><div class="grow nm">${money(r[0])} CUP</div><div class="sub">${fmtDay(r[1])}</div></div>`).join(''):'<div class="empty">Sin pagos registrados.</div>'}</div>`}
   h+=`<h2>${cs.length?'Agregar o renovar tarjeta':'Agregar tu tarjeta'}</h2><div class="card"><textarea id="ct" rows="3" placeholder="Pega aquí el código de tu tarjeta (CG1M...) o de un WOD (CG1W...)"></textarea><button class="btn" data-act="addCard">Guardar tarjeta</button>
-<div class="camBox" id="cb"><video id="cv" muted playsinline></video></div><div class="sub" id="cm"></div><button class="ghost" data-act="camCard">Escanear el QR de la tarjeta</button></div>
+<div class="camBox" id="cb"><video id="cv" muted playsinline></video></div><div class="sub" id="cm"></div><button class="ghost" data-act="camCard">Escanear un QR (tarjeta o WOD)</button><input type="file" id="qi" accept="image/*" hidden><button class="ghost" data-act="readQr">Leer un QR desde una imagen</button></div>
 ${cs.length?(c=>`<div class="card"><div class="nm">Mi foto</div><div class="sub">La foto sale en tu tarjeta cuando el gimnasio la acepte y te envíe la tarjeta renovada.</div>${c.pend?`<img class="ph big" alt="" src="${phSrc(c.pend)}"><div class="sub">Pendiente de que el gimnasio la acepte.</div><a class="btn as" target="_blank" rel="noopener" href="${wa('','Mi foto nueva para '+c.gn+':\n\n'+c.ptok)}">Enviar al gimnasio por WhatsApp</a>`:''}<input type="file" id="sf" accept="image/*" capture="user" hidden><button class="ghost" data-act="myPhoto">${c.pend?'Cambiar otra vez':'Cambiar mi foto'}</button></div>`)(cs.find(x=>x.g===UI.cardG)||cs[0]):''}${cs.length?`<button class="ghost" data-act="delCard" data-g="${esc((cs.find(x=>x.g===UI.cardG)||cs[0]).g)}">Quitar esta tarjeta</button>`:''}<button class="ghost" data-act="resetRole">Cambiar de rol</button>`;
   return h+supportCard()}
 
@@ -12848,8 +12854,8 @@ function storeWod(c,item){c.wods=c.wods||[];const k=x=>x.s+'|'+x.d,old=c.wods.fi
   if(old){if(item.ts>=old.ts)Object.assign(old,item)}else c.wods.push(item);c.wods.sort((a,b)=>a.d-b.d);c.wods=c.wods.slice(-8)}
 function importWod(text){const p=parsePayload(text,'CG1W.');if(!p||p[0]!=='w'||p.length<8){toast('Ese código no es un WOD válido');return false}
   const c=S.cards.find(x=>x.g===p[1]);if(!c){toast('Primero agrega tu tarjeta de ese gimnasio');return false}
-  if(p[2]==='t'&&p[3]!==normCode(c.tr)){toast('Ese WOD es del entrenador '+p[4]+'. Tu entrenador es '+(c.trn||'otro')+'.');return false}
-  if(p[2]==='t'&&!c.tr){toast('No tienes entrenador personal asignado');return false}
+  if(p[2]==='t'&&!c.tr){UI.warn='Este WOD es del entrenador '+p[4]+', pero no tienes entrenador personal asignado en '+c.gn+'. Si crees que es un error, habla con tu gimnasio.';render();return false}
+  if(p[2]==='t'&&p[3]!==normCode(c.tr)){UI.warn='Este WOD es del entrenador '+p[4]+', y tu entrenador es '+(c.trn||'otro')+'. No es tu WOD.';render();return false}
   storeWod(c,{s:p[2],a:p[4],d:p[5],tx:p[6],ts:p[7]});UI.cardG=p[1];save();UI.flash='WOD guardado';render();return true}
 function importCard(text){
   const p=parsePayload(text,'CG1M.');
@@ -12897,7 +12903,7 @@ const actions={
     S.gym={id:g[1].slice(0,8),name:g[0],pk:g[1]};S.dev.name=n;S.mode='puerta';save();await persistQ;render()},
   camGC(){camInto('cv','cm',t=>{const g=parsePayload(t,'CG1G.');if(g){$('#gc').value=t;stopCam();$('#cb').classList.remove('on');toast('Código leído')}})},
   camDoor(){camInto('cv','cm',doorScan)},
-  camCard(){camInto('cv','cm',t=>{if(importCard(t)){stopCam();UI.flash='Tarjeta guardada';render()}})},
+  camCard(){camInto('cv','cm',t=>{if(scanText(t))stopCam()})},
   letIn(d){recordAtt(d.mid,d.n,false);doorResult(`<div class="rt">Entrada registrada</div><div class="nm big3">${esc(d.n)}</div>`,'warn')},
   manual(){const m=$('#man');m.innerHTML=manualHtml();const q=$('#mq');q.focus();q.addEventListener('input',()=>manRes(q.value.trim()))},
   manPick(d){const m=memberById(d.id);recordAtt(m.id,m.name,true);doorResult(`<div class="rt">Entrada manual</div><div class="nm big3">${esc(m.name)}</div><div class="sub">${chip(m)}</div>`,status(m).k==='bad'||status(m).k==='none'?'bad':'ok');$('#man').innerHTML=''},
@@ -12930,7 +12936,12 @@ const actions={
     const tok='CG1W.'+b64u(enc.encode(JSON.stringify(['w',S.gym.id,own?'g':'t',own?'':normCode(S.dev.code),S.dev.name||'Entrenador',d,tx,Math.floor(now()/60000)])));
     S.wods=(S.wods||[]).filter(w=>!(w.sc===(own?'g':'t')&&w.d===d));S.wods.push({sc:own?'g':'t',d,tx,ts:now()});S.wods=S.wods.slice(-14);save(true);
     const msg='WOD de '+S.gym.name+' · '+fmtDay(d)+':\n'+tx+'\n\nPara verlo en MyGym, pega este código en Soy socio:\n'+tok;
-    $('#wodout').innerHTML=`<textarea rows="3" readonly id="wcode">${esc(tok)}</textarea><a class="btn as" target="_blank" rel="noopener" href="${wa('',msg)}">Enviar por WhatsApp</a><button class="ghost" data-act="copyWod">Copiar código</button>`},
+    UI.wodTok=tok;UI.wodMsg=msg;$('#wodout').innerHTML=`<div class="qr">${qrSvg(tok,230)}</div><div class="sub">Los socios lo escanean desde su app, o comparte la imagen del QR.</div><button class="btn" data-act="shareWodQr">Compartir QR como imagen</button><textarea rows="3" readonly id="wcode">${esc(tok)}</textarea><a class="btn as" target="_blank" rel="noopener" href="${wa('',msg)}">Enviar por WhatsApp</a><button class="ghost" data-act="copyWod">Copiar código</button>`},
+  okWarn(){UI.warn='';render()},
+  async shareWodQr(){if(!UI.wodTok)return;try{const blob=await qrPng(UI.wodTok),f=new File([blob],'wod-'+dayNum()+'.png',{type:'image/png'});
+      if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:'WOD de '+S.gym.name+'. Escanéalo con MyGym (Soy socio › Escanear).'});
+      else{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}}catch(e){}},
+  readQr(){$('#qi').click()},
   copyWod(){copyText(val('wcode'))},
   copyDev(){copyText(DEV_CARD)},
   copyTok(d){copyText(memberToken(memberById(d.id)))},
@@ -13003,7 +13014,8 @@ function phSrc(b){if(phC.has(b))return phC.get(b);const r=phSrc0(b);phC.set(b,r)
 function phSrc0(b){try{const t=atob(b),N=32,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N);
   for(let i=0;i<N*N/2;i++){const v=t.charCodeAt(i);for(let j=0;j<2;j++){const n=(j?v&15:v>>4)*17,o=(i*2+j)*4;im.data[o]=im.data[o+1]=im.data[o+2]=n;im.data[o+3]=255}}x.putImageData(im,0,0);return c.toDataURL()}catch(e){return''}}
 function shrinkPhoto(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const m=Math.min(im.width,im.height);const r=pixEnc(im,(im.width-m)/2,(im.height-m)/2,m,m);URL.revokeObjectURL(u);ok(r)};im.onerror=()=>no();im.src=u})}
-document.addEventListener('change',e=>{if(e.target.id==='sf'&&e.target.files[0]){const c=S.cards.find(x=>x.g===UI.cardG)||S.cards[0];shrinkPhoto(e.target.files[0]).then(b=>{c.pend=b;c.ptok='CG1P.'+b64u(enc.encode(JSON.stringify(['p',c.g,c.m,c.n,b,Math.floor(now()/60000)])));save();render()}).catch(()=>toast('No se pudo leer la foto'))}
+document.addEventListener('change',e=>{if(e.target.id==='qi'&&e.target.files[0]){readQrFile(e.target.files[0]).then(t=>{if(!t)toast('No encontré un QR en esa imagen');else scanText(t)});e.target.value=''}
+  if(e.target.id==='sf'&&e.target.files[0]){const c=S.cards.find(x=>x.g===UI.cardG)||S.cards[0];shrinkPhoto(e.target.files[0]).then(b=>{c.pend=b;c.ptok='CG1P.'+b64u(enc.encode(JSON.stringify(['p',c.g,c.m,c.n,b,Math.floor(now()/60000)])));save();render()}).catch(()=>toast('No se pudo leer la foto'))}
   if(e.target.id==='mf'&&e.target.files[0]){shrinkPhoto(e.target.files[0]).then(b=>{UI.ph=b;const i=$('#phv');i.src=phSrc(b);i.hidden=false}).catch(()=>toast('No se pudo leer la foto'))}
   if(e.target.id==='bf'&&e.target.files[0]){const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||(o.v!==1&&!o.enc))throw 0;if(confirm('Esto reemplaza los datos de este teléfono por los de la copia. ¿Seguir?')){if(o.enc){UI.pend=o;root.innerHTML=restoreView()}else{S=o;save();UI.tab='hoy';UI.sub=null;UI.flash='Copia restaurada';render()}}}catch(x){toast('Esa copia no es válida')}};r.readAsText(e.target.files[0])}
   if(e.target.id==='cc_'||e.target.id==='cp_'||e.target.id==='cm_')setTimeout(calcPay,0);
@@ -13014,7 +13026,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S&&S.mode==='gestor'&&!locked&&UI.tab==='hoy'&&!UI.sub&&dueSlot())render();if(document.hidden)hiddenAt=Date.now();else if(K&&hiddenAt&&Date.now()-hiddenAt>120000)lockNow()});
 function after(){}
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-window.__cg={pixEnc,phSrc,applyRate,get S(){return S},get K(){return K},get locked(){return locked},BK,writeBak,serialize,lockNow,persist:()=>persistQ,render,actions,doorScan,licInfo,memberToken,importCard,UI,gymCode,dayNum};
+window.__cg={scanText,qrPng,pixEnc,phSrc,applyRate,get S(){return S},get K(){return K},get locked(){return locked},BK,writeBak,serialize,lockNow,persist:()=>persistQ,render,actions,doorScan,licInfo,memberToken,importCard,UI,gymCode,dayNum};
 if(!locked)loadHandle();
 render();
 })();
