@@ -58,7 +58,7 @@ nav button.on{color:#17653F;font-weight:600}
 .seg{display:flex;gap:8px}.seg button{flex:1;border:1.5px solid #D9D6CE;background:#fff;border-radius:12px;padding:12px;font-weight:600;color:#15171C;cursor:pointer}.seg button.on{background:#17653F;border-color:#17653F;color:#fff}
 .qr{display:flex;justify-content:center}.qr svg{max-width:100%;height:auto;border-radius:10px}
 .chips{display:flex;gap:8px;flex-wrap:wrap}.chips button{border:1.5px solid #D9D6CE;background:#fff;border-radius:999px;padding:9px 15px;font-weight:600;font-size:14px;cursor:pointer}.chips button.on{background:#17653F;color:#fff;border-color:#17653F}
-.planRow{display:flex;gap:6px}.planRow .pn{flex:2}.planRow .pp,.planRow .pd{flex:1;min-width:0}
+.planRow{display:flex;gap:6px}.planRow .pn{flex:2}.planRow .pp,.planRow .pd{flex:1;min-width:0}.planRow .pc{flex:0 0 74px;min-width:0}
 .lock{padding-top:40px}.lockIc{width:56px;height:56px;border-radius:16px;background:#FBEFD9;display:flex;align-items:center;justify-content:center}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#15171C;color:#fff;font-size:14px;padding:10px 16px;border-radius:16px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}#toast.show{opacity:1}
 .planRow .del{flex:none;width:44px;border:1.5px solid #D9D6CE;background:#fff;border-radius:12px;color:#A12A1F;font-size:22px;line-height:1;cursor:pointer}
@@ -12481,7 +12481,7 @@ function mkDevCode(){const al='ABCDEFGHJKMNPQRSTUVWXYZ23456789',a=new Uint8Array
 const normCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 
 /* ---------- estado ---------- */
-function fresh(){return{v:1,mode:null,dev:{name:'',code:mkDevCode()},gym:null,members:[],plans:[],pay:[],att:[],cards:[],lic:null,first:0,seen:0}}
+function fresh(){return{v:1,mode:null,dev:{name:'',code:mkDevCode()},gym:null,members:[],plans:[],pay:[],att:[],cards:[],lic:null,first:0,seen:0,cur:{r:{USD:0,EUR:0},auto:false,tok:'',upd:0,dest:{CUP:'',USD:'',EUR:''}}}}
 let storageOK=true,ENV=null,locked=false,K=null,hiddenAt=0;
 function readStore(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
 let S=null;
@@ -12500,7 +12500,13 @@ const now=()=>Math.max(Date.now(),S.seen||0);
 const dayNum=t=>{const d=new Date(t==null?now():t);return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000)};
 const fmtDay=n=>new Date(n*86400000).toLocaleDateString('es',{day:'numeric',month:'short',timeZone:'UTC'});
 const fmtTime=t=>new Date(t).toLocaleTimeString('es',{hour:'numeric',minute:'2-digit'});
-const money=n=>Number(n||0).toLocaleString('es').replace(/,/g,' ');
+const money=n=>Number(n||0).toLocaleString('es',{maximumFractionDigits:2}).replace(/,/g,' ');
+const CURS=['CUP','USD','EUR'];
+const CR=()=>{if(!S.cur)S.cur=fresh().cur;return S.cur};
+const rateOf=c=>c==='CUP'?1:(Number(CR().r[c])||0);
+const toCUP=(v,c)=>v*rateOf(c);
+const fromCUP=(v,c)=>c==='CUP'?Math.round(v):Math.round(v/rateOf(c)*100)/100;
+const payLabel=p=>p.cur&&p.cur!=='CUP'?money(p.o)+' '+p.cur+' ('+money(p.amt)+' CUP)':money(p.amt)+' CUP';
 let UI={tab:'hoy',sub:null,mid:null,q:'',cardG:null,flash:'',pend:null};
 
 /* ---------- firmas ---------- */
@@ -12592,11 +12598,18 @@ const root=$('#app');
 function pinView(){return`<div class="page lock"><div class="lockIc"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A4B0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></div><h1>MyGym</h1><p class="lead">Escribe tu PIN para abrir la app.</p><input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN"><button class="btn" data-act="unlock">Abrir</button></div>`}
 function bakPassView(){return`<div class="page lock"><h1>Cifrar la copia</h1><p class="lead">La copia debe ir cifrada. Elige una clave de 6 o más caracteres; la necesitarás para restaurarla. Si activas el PIN de la app, ya no te la pedirá.</p><label for="bp1">Clave de la copia</label><input id="bp1" type="password" autocomplete="off"><label for="bp2">Repite la clave</label><input id="bp2" type="password" autocomplete="off"><button class="btn" data-act="bakPass">Guardar copia cifrada</button><button class="ghost" data-act="roleBack">Cancelar</button></div>`}
 function restoreView(){return`<div class="page lock"><h1>Copia cifrada</h1><p class="lead">Esta copia está protegida. Escribe el PIN con el que se guardó.</p><input id="rpin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN de la copia"><button class="btn" data-act="restoreEnc">Restaurar</button><button class="ghost" data-act="roleBack">Cancelar</button></div>`}
+function pinFields(){return`<label for="p1">Crea tu PIN (6 o más dígitos)</label><input id="p1" type="password" inputmode="numeric" autocomplete="off">
+<label for="p2">Repite el PIN</label><input id="p2" type="password" inputmode="numeric" autocomplete="off">
+<div class="note">El PIN se pide siempre para entrar. Si lo olvidas no se puede recuperar.</div>`}
+function forcePinView(){return`<div class="page"><header><div><h1>Protege tu acceso</h1></div></header>${pinFields()}<button class="btn" data-act="forcePin">Guardar PIN y entrar</button></div>`}
+async function newPin(){const a=val('p1'),b=val('p2');if(a.length<6){toast('Usa un PIN de 6 o más dígitos');return false}if(a!==b){toast('Los PIN no coinciden');return false}
+  const salt=crypto.getRandomValues(new Uint8Array(16));K={key:await deriveKey(a,salt),salt};return true}
 function render(){
   stopCam();
   if(locked){root.innerHTML=pinView();return}
   let h='';
-  if(!S.mode)h=roleView();
+  if(S.mode&&!K)h=forcePinView();
+  else if(!S.mode)h=roleView();
   else if(S.mode==='gestor'&&!licInfo().ok)h=lockView();
   else if(S.mode==='gestor')h=shell(gestorBody(),gestorTabs());
   else if(S.mode==='puerta')h=shell(puertaView(),null);
@@ -12637,7 +12650,9 @@ function roleForm(kind){
 <label for="gc">Código del gimnasio</label><textarea id="gc" rows="3" placeholder="Pégalo aquí (CG1G...)"></textarea>
 <div class="camBox" id="cb"><video id="cv" muted playsinline></video></div><div class="sub" id="cm"></div>
 <button class="ghost" data-act="camGC">Escanear el QR del gimnasio</button>
-<button class="btn" data-act="mkPuerta">Entrar</button><button class="ghost" data-act="roleBack">Volver</button></div>`;
+${pinFields()}<button class="btn" data-act="mkPuerta">Entrar</button><button class="ghost" data-act="roleBack">Volver</button></div>`;
+  if(kind==='S')return`<div class="page"><header><div><h1>Soy socio</h1></div></header>${pinFields()}<button class="btn" data-act="mkSocio">Entrar</button><button class="ghost" data-act="roleBack">Volver</button></div>`;
+  if(kind==='S')return`<div class="page"><header><div><h1>Soy socio</h1></div></header>${pinFields()}<button class="btn" data-act="mkSocio">Entrar</button><button class="ghost" data-act="roleBack">Volver</button></div>`;
   return''}
 function lockView(){const l=licInfo();return`<div class="page lock"><div class="lockIc"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A4B0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></div>
 <h1>Licencia vencida</h1><p class="lead">Tus datos siguen guardados: ${S.members.length} socios y ${S.att.length} entradas. Pon el código de activación para seguir.</p>
@@ -12693,23 +12708,35 @@ function memberView(){const m=memberById(UI.mid);if(!m){UI.mid=null;return socio
 <button class="ghost" data-act="copyTok" data-id="${m.id}">Copiar código de la tarjeta</button>
 <button class="btn" data-act="payFor" data-id="${m.id}">Cobrar</button><button class="ghost" data-act="editM" data-id="${m.id}">Editar datos</button>
 <div class="sub">Entradas en 30 días: ${attMonth(m.id)}</div>
-<h2>Últimos cobros</h2><div class="list">${pays.length?pays.map(p=>`<div class="row"><div class="grow nm">${money(p.amt)} CUP · ${p.meth==='e'?'efectivo':'transferencia'}</div><div class="sub">${fmtDay(dayNum(p.ts))}</div></div>`).join(''):'<div class="empty">Sin cobros.</div>'}</div>`}
+<h2>Últimos cobros</h2><div class="list">${pays.length?pays.map(p=>`<div class="row"><div class="grow nm">${payLabel(p)} · ${p.meth==='e'?'efectivo':'transferencia'}</div><div class="sub">${fmtDay(dayNum(p.ts))}</div></div>`).join(''):'<div class="empty">Sin cobros.</div>'}</div>`}
 
+function quote(pl,c){return fromCUP(toCUP(pl.price,pl.cur||'CUP'),c)}
 function cajaView(){const t=dayNum(),pays=S.pay.filter(p=>dayNum(p.ts)===t).sort((a,b)=>b.ts-a.ts),tot=pays.reduce((a,p)=>a+p.amt,0),ef=pays.filter(p=>p.meth==='e').reduce((a,p)=>a+p.amt,0);
   const pre=UI.mid&&memberById(UI.mid)?memberById(UI.mid):null;const mem=pre||S.members[0];const pl=mem?(planById(mem.plan)||S.plans[0]):S.plans[0];
   return`<div class="dark"><div class="sub">Total cobrado hoy</div><div class="num">${money(tot)} <small>CUP</small></div><div class="two2"><div><div class="sub">Efectivo</div><b>${money(ef)}</b></div><div><div class="sub">Transferencia</div><b>${money(tot-ef)}</b></div></div></div>
 <h2>Registrar cobro</h2>${S.members.length?`<div class="card">
 <label for="cm_">Socio</label><select id="cm_">${S.members.slice().sort((a,b)=>a.name.localeCompare(b.name,'es')).map(m=>`<option value="${m.id}" ${mem&&mem.id===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select>
-<label for="cp_">Plan</label><select id="cp_">${S.plans.map(p=>`<option value="${p.id}" ${pl&&pl.id===p.id?'selected':''}>${esc(p.name)} · ${money(p.price)} CUP</option>`).join('')}</select>
-<label for="ca_">Monto (CUP)</label><input id="ca_" type="number" inputmode="numeric" value="${pl?pl.price:''}">
+<label for="cp_">Plan</label><select id="cp_">${S.plans.map(p=>`<option value="${p.id}" ${pl&&pl.id===p.id?'selected':''}>${esc(p.name)} · ${money(p.price)} ${p.cur||'CUP'}</option>`).join('')}</select>
+<label for="cc_">Moneda en que paga</label><select id="cc_">${CURS.filter(c=>c==='CUP'||rateOf(c)>0).map(c=>`<option value="${c}">${c}</option>`).join('')}</select>
+<label for="ca_">Monto a cobrar</label><input id="ca_" type="number" inputmode="decimal" value="${pl?quote(pl,'CUP'):''}">
+<div class="sub" id="ceq"></div><div class="sub" id="cdest"></div>
 <div class="seg"><button class="on" data-act="meth" data-m="e" id="me">Efectivo</button><button data-act="meth" data-m="t" id="mt">Transferencia</button></div>
 <button class="btn" data-act="pay">Registrar cobro</button></div>`:'<div class="empty">Primero agrega socios.</div>'}
-<h2>Cobros de hoy</h2><div class="list">${pays.length?pays.map(p=>`<div class="row"><div class="grow nm">${esc((memberById(p.m)||{name:'—'}).name)}</div><div class="sub">${money(p.amt)} · ${p.meth==='e'?'efectivo':'transf.'}</div></div>`).join(''):'<div class="empty">Aún no hay cobros hoy.</div>'}</div>`}
+<h2>Cobros de hoy</h2><div class="list">${pays.length?pays.map(p=>`<div class="row"><div class="grow nm">${esc((memberById(p.m)||{name:'—'}).name)}</div><div class="sub">${payLabel(p)} · ${p.meth==='e'?'efectivo':'transf.'}</div></div>`).join(''):'<div class="empty">Aún no hay cobros hoy.</div>'}</div>`}
 
 function masView(){const l=licInfo();
   return`<h2>Código del gimnasio</h2><div class="card"><div class="sub">Para que un entrenador use el modo puerta: que escanee este QR o pegue el código.</div><div class="qr">${qrSvg(gymCode(),200)}</div><button class="ghost" data-act="copyGC">Copiar código</button></div>
 <h2>Resumen de un entrenador</h2><div class="card"><textarea id="si" rows="3" placeholder="Pega aquí el resumen (CG1R...)"></textarea><button class="btn" data-act="impSum">Importar entradas</button></div>
-<h2>Planes</h2><div class="card">${S.plans.map(p=>`<div class="planRow" data-pid="${p.id}"><input class="pn" value="${esc(p.name)}" aria-label="Nombre del plan"><input class="pp" type="number" inputmode="numeric" value="${p.price}" aria-label="Precio"><input class="pd" type="number" inputmode="numeric" value="${p.days}" aria-label="Días"><button class="del" data-act="delPlan" data-id="${p.id}" aria-label="Eliminar plan ${esc(p.name)}">×</button></div>`).join('')}<div class="sub">Nombre · precio (CUP) · días de duración</div><button class="btn" data-act="savePlans">Guardar planes</button><button class="ghost" data-act="addPlan">Agregar plan</button></div>
+<h2>Planes</h2><div class="card">${S.plans.map(p=>`<div class="planRow" data-pid="${p.id}"><input class="pn" value="${esc(p.name)}" aria-label="Nombre del plan"><input class="pp" type="number" inputmode="decimal" value="${p.price}" aria-label="Precio"><select class="pc" aria-label="Moneda">${CURS.map(c=>`<option ${(p.cur||'CUP')===c?'selected':''}>${c}</option>`).join('')}</select><input class="pd" type="number" inputmode="numeric" value="${p.days}" aria-label="Días"><button class="del" data-act="delPlan" data-id="${p.id}" aria-label="Eliminar plan ${esc(p.name)}">×</button></div>`).join('')}<div class="sub">Nombre · precio · moneda · días de duración</div><button class="btn" data-act="savePlans">Guardar planes</button><button class="ghost" data-act="addPlan">Agregar plan</button></div>
+<h2>Monedas y tasas</h2><div class="card"><div class="sub">Cuántos CUP vale 1 de cada moneda. Un plan de 15 USD con tasa 980 se cobra 14 700 CUP.</div>
+<label for="rU">1 USD = ... CUP</label><input id="rU" type="number" inputmode="decimal" value="${CR().r.USD||''}">
+<label for="rE">1 EUR = ... CUP</label><input id="rE" type="number" inputmode="decimal" value="${CR().r.EUR||''}">
+<label for="dC">Transferencia en CUP: tarjeta o cuenta</label><input id="dC" value="${esc(CR().dest.CUP||'')}">
+<label for="dU">Transferencia en USD: tarjeta (clásica)</label><input id="dU" value="${esc(CR().dest.USD||'')}">
+<label for="dE">Transferencia en EUR: tarjeta</label><input id="dE" value="${esc(CR().dest.EUR||'')}">
+<label for="tk">Token de elTOQUE (opcional)</label><input id="tk" type="password" autocomplete="off" value="${esc(CR().tok||'')}">
+<div class="sub">${CR().upd?'Tasa de elTOQUE actualizada el '+fmtDay(dayNum(CR().upd)):'Sin consultar a elTOQUE'}. Sin internet o sin token se usa la tasa que pongas aquí.</div>
+<button class="btn" data-act="saveCur">Guardar monedas</button><button class="ghost" data-act="fetchRates">Traer tasa de elTOQUE</button></div>
 <h2>Seguridad</h2><button class="ghost" data-act="seg">Copia de seguridad y PIN</button>
 <h2>Licencia</h2><div class="card"><div class="sub">${l.trial?'Prueba gratuita':'Licencia activa'}: ${l.days} días restantes</div><div class="sub">Código de este teléfono</div><div class="mono big2">${esc(S.dev.code)}</div>
 <label for="lc">Nuevo código de activación</label><input id="lc" class="mono" placeholder="CG1L..." autocomplete="off" autocapitalize="off"><button class="btn" data-act="actLic">Activar</button></div>
@@ -12778,18 +12805,21 @@ function manualHtml(){
 function manRes(q){q=q.toLowerCase();const el=$('#mres');if(!el)return;
   el.innerHTML=q?S.members.filter(m=>m.name.toLowerCase().includes(q)).slice(0,6).map(m=>`<button class="row btnrow" data-act="manPick" data-id="${m.id}"><div class="grow nm">${esc(m.name)}</div>${chip(m)}</button>`).join('')||'<div class="empty">Sin resultados.</div>':''}
 
-function readPlans(){document.querySelectorAll('.planRow').forEach(r=>{const p=planById(r.dataset.pid);if(p){p.name=r.querySelector('.pn').value.trim()||p.name;p.price=parseInt(r.querySelector('.pp').value,10)||0;p.days=Math.max(1,parseInt(r.querySelector('.pd').value,10)||30)}})}
+function readPlans(){document.querySelectorAll('.planRow').forEach(r=>{const p=planById(r.dataset.pid);if(p){p.name=r.querySelector('.pn').value.trim()||p.name;p.cur=r.querySelector('.pc').value;p.price=parseInt(r.querySelector('.pp').value,10)||0;p.days=Math.max(1,parseInt(r.querySelector('.pd').value,10)||30)}})}
 const actions={
   tab(d){UI.tab=d.t;UI.sub=null;UI.mid=null;UI.q='';render()},
   roleG(){root.innerHTML=roleForm('G')},roleP(){root.innerHTML=roleForm('P')},
-  roleS(){S.mode='socio';save();render()},roleBack(){render()},
+  roleS(){root.innerHTML=roleForm('S')},
+  async mkSocio(){if(!await newPin())return;S.mode='socio';save();await persistQ;render()},
+  async forcePin(){if(!await newPin())return;save();await persistQ;UI.flash='PIN activado';render()},roleBack(){render()},
   async mkGym(){const n=val('gn'),d=val('dn'),a=val('p1'),b=val('p2');if(!n){toast('Escribe el nombre del gimnasio');return}
     if(a.length<6){toast('Usa un PIN de 6 o más dígitos');return}if(a!==b){toast('Los PIN no coinciden');return}
     const kp=nacl.sign.keyPair(),pk=b64u(kp.publicKey),salt=crypto.getRandomValues(new Uint8Array(16));K={key:await deriveKey(a,salt),salt};
-    S.gym={id:pk.slice(0,8),name:n,pk,sk:b64u(kp.secretKey)};S.dev.name=d||'Dueño';S.mode='gestor';S.first=dayNum();S.plans=[{id:'p1',name:'Mensual',price:0,days:30}];UI.tab='mas';save();await persistQ;UI.flash='Define el precio del plan Mensual en Más › Planes';render()},
-  mkPuerta(){const n=val('dn'),g=parsePayload(val('gc'),'CG1G.');if(!n){toast('Escribe tu nombre');return}
+    S.gym={id:pk.slice(0,8),name:n,pk,sk:b64u(kp.secretKey)};S.dev.name=d||'Dueño';S.mode='gestor';S.first=dayNum();S.plans=[{id:'p1',name:'Mensual',price:0,days:30,cur:'CUP'}];UI.tab='mas';save();await persistQ;UI.flash='Define el precio del plan Mensual en Más › Planes';render()},
+  async mkPuerta(){const n=val('dn'),g=parsePayload(val('gc'),'CG1G.');if(!n){toast('Escribe tu nombre');return}
     if(!g||g.length<2){toast('Código del gimnasio no válido');return}
-    S.gym={id:g[1].slice(0,8),name:g[0],pk:g[1]};S.dev.name=n;S.mode='puerta';save();render()},
+    if(!await newPin())return;
+    S.gym={id:g[1].slice(0,8),name:g[0],pk:g[1]};S.dev.name=n;S.mode='puerta';save();await persistQ;render()},
   camGC(){camInto('cv','cm',t=>{const g=parsePayload(t,'CG1G.');if(g){$('#gc').value=t;stopCam();$('#cb').classList.remove('on');toast('Código leído')}})},
   camDoor(){camInto('cv','cm',doorScan)},
   camCard(){camInto('cv','cm',t=>{if(importCard(t)){stopCam();UI.flash='Tarjeta guardada';render()}})},
@@ -12812,11 +12842,22 @@ const actions={
     save();UI.flash='Socio guardado';render()},
   copyTok(d){copyText(memberToken(memberById(d.id)))},
   payFor(d){UI.tab='caja';UI.mid=d.id;render()},
-  meth(d){$('#me').classList.toggle('on',d.m==='e');$('#mt').classList.toggle('on',d.m==='t')},
-  pay(){const m=memberById(val('cm_')),p=planById(val('cp_')),amt=parseInt(val('ca_'),10),meth=$('#me').classList.contains('on')?'e':'t';
-    if(!m||!p){toast('Elige socio y plan');return}if(!(amt>=0)||isNaN(amt)){toast('Escribe el monto');return}
-    const t=dayNum();m.exp=Math.max(t,m.exp)+p.days;m.plan=p.id;S.pay.push({id:rid(6),m:m.id,amt,meth,ts:now(),plan:p.id});save();
+  meth(d){$('#me').classList.toggle('on',d.m==='e');$('#mt').classList.toggle('on',d.m==='t');calcPay()},
+  pay(){const m=memberById(val('cm_')),p=planById(val('cp_')),cur=val('cc_')||'CUP',o=parseFloat(val('ca_')),meth=$('#me').classList.contains('on')?'e':'t';
+    if(!m||!p){toast('Elige socio y plan');return}if(!(o>=0)||isNaN(o)){toast('Escribe el monto');return}
+    if(cur!=='CUP'&&!rateOf(cur)){toast('Primero pon la tasa de '+cur+' en Más');return}
+    const amt=Math.round(toCUP(o,cur)),t=dayNum();m.exp=Math.max(t,m.exp)+p.days;m.plan=p.id;
+    const rec={id:rid(6),m:m.id,amt,meth,ts:now(),plan:p.id};if(cur!=='CUP'){rec.cur=cur;rec.o=o;rec.r=rateOf(cur)}
+    S.pay.push(rec);save();
     UI.tab='socios';UI.mid=m.id;UI.flash='Cobro registrado. Envía la tarjeta renovada al socio.';render()},
+  saveCur(){const c=CR();c.r.USD=parseFloat(val('rU'))||0;c.r.EUR=parseFloat(val('rE'))||0;c.dest.CUP=val('dC');c.dest.USD=val('dU');c.dest.EUR=val('dE');c.tok=val('tk');save();UI.flash='Monedas guardadas';render()},
+  async fetchRates(){actions.saveCur();const c=CR();if(!c.tok){toast('Pon tu token de elTOQUE o escribe la tasa a mano');return}
+    try{const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),12000);
+      const r=await fetch('https://tasas.eltoque.com/v1/trmi',{headers:{Authorization:'Bearer '+c.tok},signal:ctl.signal});clearTimeout(to);
+      if(!r.ok)throw new Error('http '+r.status);const j=await r.json(),t=j.tasas||j.rates||j;
+      const u=parseFloat(t.USD),e=parseFloat(t.ECU??t.EUR);if(!(u>0))throw new Error('formato');
+      c.r.USD=u;if(e>0)c.r.EUR=e;c.upd=now();save();UI.flash='Tasas actualizadas';render()}
+    catch(err){toast('No se pudo consultar elTOQUE. Usa la tasa manual.')}},
   savePlans(){readPlans();save();UI.flash='Planes guardados';render()},
   delPlan(d){readPlans();const p=planById(d.id);if(!p)return;
     if(S.plans.length<2){toast('Debe quedar al menos un plan');return}
@@ -12824,7 +12865,7 @@ const actions={
     const msg=users.length?`¿Eliminar el plan «${p.name}»? ${users.length} socio(s) pasarán al plan «${rest[0].name}». Los cobros anteriores se conservan.`:`¿Eliminar el plan «${p.name}»? Los cobros anteriores se conservan.`;
     if(!confirm(msg))return;
     users.forEach(m=>m.plan=rest[0].id);S.plans=rest;save();UI.flash='Plan eliminado';render()},
-  addPlan(){S.plans.push({id:'p'+rid(4),name:'Nuevo plan',price:0,days:30});save();render()},
+  addPlan(){S.plans.push({id:'p'+rid(4),name:'Nuevo plan',price:0,days:30,cur:'CUP'});save();render()},
   copyGC(){copyText(gymCode())},
   async expBak(){if(!K){root.innerHTML=bakPassView();return}const t=await serialize();const ok=await download('mygym-copia-'+dayNum()+'.json',t);if(ok){S.lastBak=Date.now();S.lastBakKind='manual';save(true);if(!locked&&S.mode)render()}},
   async bakPass(){const a=val('bp1'),b=val('bp2');if(a.length<6){toast('Usa 6 o más caracteres');return}if(a!==b){toast('No coinciden');return}
@@ -12851,10 +12892,16 @@ const actions={
 };
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;const f=actions[a.dataset.act];if(f)f(a.dataset,e)});
 document.addEventListener('input',e=>{if(e.target.id==='sq'){UI.q=e.target.value;$('#ml').innerHTML=membersList(UI.q.toLowerCase())}});
+function calcPay(){const e=$('#ceq');if(!e)return;const c=val('cc_')||'CUP',pl=planById(val('cp_'));
+  if(pl&&document.activeElement!==$('#ca_')&&e.dataset.c!==c+pl.id){$('#ca_').value=quote(pl,c);}e.dataset.c=c+(pl?pl.id:'');
+  const o=parseFloat(val('ca_'))||0;e.textContent=c==='CUP'?'':'Equivale a '+money(Math.round(toCUP(o,c)))+' CUP (tasa '+money(rateOf(c))+')';
+  const d=$('#cdest'),tr=!$('#me').classList.contains('on');d.textContent=tr&&CR().dest[c]?'Transferir a: '+CR().dest[c]:''}
 document.addEventListener('change',e=>{
   if(e.target.id==='bf'&&e.target.files[0]){const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||(o.v!==1&&!o.enc))throw 0;if(confirm('Esto reemplaza los datos de este teléfono por los de la copia. ¿Seguir?')){if(o.enc){UI.pend=o;root.innerHTML=restoreView()}else{S=o;save();UI.tab='hoy';UI.sub=null;UI.flash='Copia restaurada';render()}}}catch(x){toast('Esa copia no es válida')}};r.readAsText(e.target.files[0])}
-  if(e.target.id==='cm_'||e.target.id==='cp_'){const m=memberById(val('cm_')),p=planById(val('cp_'));if(e.target.id==='cm_'&&m){const pl=planById(m.plan);if(pl){$('#cp_').value=pl.id;$('#ca_').value=pl.price}}else if(p)$('#ca_').value=p.price}
+  if(e.target.id==='cc_'||e.target.id==='cp_'||e.target.id==='cm_')setTimeout(calcPay,0);
+  if(e.target.id==='cm_'||e.target.id==='cp_'){const m=memberById(val('cm_')),p=planById(val('cp_'));if(e.target.id==='cm_'&&m){const pl=planById(m.plan);if(pl){$('#cp_').value=pl.id;$('#ca_').value=quote(pl,val('cc_')||'CUP')}}else if(p)$('#ca_').value=quote(p,val('cc_')||'CUP');calcPay()}
 });
+document.addEventListener('input',e=>{if(e.target.id==='ca_')calcPay()});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='pin')actions.unlock();if(e.target.id==='rpin')actions.restoreEnc()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(K&&hiddenAt&&Date.now()-hiddenAt>120000)lockNow()});
 function after(){}
