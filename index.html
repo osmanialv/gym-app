@@ -12483,7 +12483,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v20';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v21';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -12804,7 +12804,7 @@ function masView(){const l=licInfo();
 ${supportCard()}
 <h2>Licencia</h2><div class="card"><div class="sub">${l.trial?'Prueba gratuita':'Licencia activa'}: ${l.days} días restantes</div><div class="sub">Código de este teléfono</div><div class="mono big2">${esc(S.dev.code)}</div>
 <label for="lc">Nuevo código de activación</label><input id="lc" class="mono" placeholder="CG1L..." autocomplete="off" autocapitalize="off"><button class="btn" data-act="actLic">Activar</button></div>
-<button class="ghost" data-act="resetRole">Cambiar de rol (no borra los datos)</button><div class="sub ctr">MyGym ${esc(APP_VER)}</div>`}
+<button class="ghost" data-act="resetRole">Cambiar de rol (no borra los datos)</button><div class="sub ctr">MyGym ${esc(APP_VER)}</div><button class="ghost" data-act="updApp">Buscar actualización (no borra tus datos)</button>`}
 
 function segView(){
   const b=bakStatus(),can=canPick();let auto='';
@@ -12937,6 +12937,8 @@ const actions={
     S.wods=(S.wods||[]).filter(w=>!(w.sc===(own?'g':'t')&&w.d===d));S.wods.push({sc:own?'g':'t',d,tx,ts:now()});S.wods=S.wods.slice(-14);save(true);
     const msg='WOD de '+S.gym.name+' · '+fmtDay(d)+':\n'+tx+'\n\nPara verlo en MyGym, pega este código en Soy socio:\n'+tok;
     UI.wodTok=tok;UI.wodMsg=msg;$('#wodout').innerHTML=`<div class="qr">${qrSvg(tok,230)}</div><div class="sub">Los socios lo escanean desde su app, o comparte la imagen del QR.</div><button class="btn" data-act="shareWodQr">Compartir QR como imagen</button><textarea rows="3" readonly id="wcode">${esc(tok)}</textarea><a class="btn as" target="_blank" rel="noopener" href="${wa('',msg)}">Enviar por WhatsApp</a><button class="ghost" data-act="copyWod">Copiar código</button>`},
+  async updApp(){toast('Buscando actualización…');try{const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs)await r.unregister();const ks=await caches.keys();for(const k of ks)await caches.delete(k)}catch(e){}
+    setTimeout(()=>location.reload(),400)},
   okWarn(){UI.warn='';render()},
   async shareWodQr(){if(!UI.wodTok)return;try{const blob=await qrPng(UI.wodTok),f=new File([blob],'wod-'+dayNum()+'.png',{type:'image/png'});
       if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],text:'WOD de '+S.gym.name+'. Escanéalo con MyGym (Soy socio › Escanear).'});
@@ -13025,7 +13027,9 @@ document.addEventListener('input',e=>{if(e.target.id==='ca_')calcPay()});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='pin')actions.unlock();if(e.target.id==='apin')actions.enterRole({r:document.querySelector('[data-act=enterRole]').dataset.r});if(e.target.id==='rpin')actions.restoreEnc()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S&&S.mode==='gestor'&&!locked&&UI.tab==='hoy'&&!UI.sub&&dueSlot())render();if(document.hidden)hiddenAt=Date.now();else if(K&&hiddenAt&&Date.now()-hiddenAt>120000)lockNow()});
 function after(){}
-if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('./sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&S&&S.mode){UI.flash='Hay una versión nueva. Cierra y abre la app para usarla.';if(!locked)render()}})}
 window.__cg={scanText,qrPng,pixEnc,phSrc,applyRate,get S(){return S},get K(){return K},get locked(){return locked},BK,writeBak,serialize,lockNow,persist:()=>persistQ,render,actions,doorScan,licInfo,memberToken,importCard,UI,gymCode,dayNum};
 if(!locked)loadHandle();
 render();
