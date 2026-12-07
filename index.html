@@ -12478,7 +12478,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v15';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -12731,6 +12731,7 @@ function membersList(q){const l=S.members.filter(m=>m.name.toLowerCase().include
 function memberForm(m){return`<h2>${m?'Editar socio':'Nuevo socio'}</h2>
 <label for="mn">Nombre</label><input id="mn" value="${esc(m?m.name:'')}" autocomplete="off">
 <label>Foto del socio (opcional)</label><div class="photoRow"><img id="phv" class="ph" alt="" ${UI.ph||(m&&m.ph)?`src="${phSrc(UI.ph||(m&&m.ph))}"`:'hidden'}><div><input type="file" id="mf" accept="image/*" capture="user" hidden><button type="button" class="ghost" data-act="pickPhoto">Tomar o elegir foto</button><button type="button" class="ghost" data-act="noPhoto">Quitar foto</button></div></div>
+${m?`<label for="pt">Foto enviada por el socio (código CG1P...)</label><textarea id="pt" rows="2" placeholder="Pega aquí el código que te mandó el socio"></textarea><button type="button" class="ghost" data-act="impPhoto" data-id="${m.id}">Usar esa foto</button>`:''}
 <label for="mp">Teléfono (WhatsApp)</label><input id="mp" type="tel" value="${esc(m?m.phone:'')}" autocomplete="off">
 <label for="mpl">Plan</label><select id="mpl">${S.plans.map(p=>`<option value="${p.id}" ${m&&m.plan===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
 <button class="btn" data-act="saveM" data-id="${m?m.id:''}">Guardar</button><button class="ghost" data-act="backM" data-id="${m?m.id:''}">Cancelar</button>`}
@@ -12760,7 +12761,6 @@ function cajaView(){const t=dayNum(),pays=S.pay.filter(p=>dayNum(p.ts)===t).sort
 
 function masView(){const l=licInfo();
   return`<h2>Código del gimnasio</h2><div class="card"><div class="sub">Para que un entrenador use el modo puerta: que escanee este QR o pegue el código.</div><div class="qr">${qrSvg(gymCode(),200)}</div><button class="ghost" data-act="copyGC">Copiar código</button></div>
-<h2>Foto enviada por un socio</h2><div class="card">${UI.phPend&&memberById(UI.phPend.m)?`<div class="nm">${esc(memberById(UI.phPend.m).name)}</div><img class="ph big" alt="" src="${phSrc(UI.phPend.ph)}"><button class="btn" data-act="okPhoto">Aceptar foto</button><button class="ghost" data-act="noPhotoPend">Rechazar</button>`:`<textarea id="pt" rows="2" placeholder="Pega aquí el código de la foto (CG1P...)"></textarea><button class="btn" data-act="impPhoto">Ver foto</button>`}</div>
 <h2>Resumen de un entrenador</h2><div class="card"><textarea id="si" rows="3" placeholder="Pega aquí el resumen (CG1R...)"></textarea><button class="btn" data-act="impSum">Importar entradas</button></div>
 <h2>Planes</h2><div class="card">${S.plans.map(p=>`<div class="planRow" data-pid="${p.id}"><input class="pn" value="${esc(p.name)}" aria-label="Nombre del plan"><input class="pp" type="number" inputmode="decimal" value="${p.price}" aria-label="Precio"><select class="pc" aria-label="Moneda">${CURS.map(c=>`<option ${(p.cur||'CUP')===c?'selected':''}>${c}</option>`).join('')}</select><input class="pd" type="number" inputmode="numeric" value="${p.days}" aria-label="Días"><button class="del" data-act="delPlan" data-id="${p.id}" aria-label="Eliminar plan ${esc(p.name)}">×</button></div>`).join('')}<div class="sub">Nombre · precio · moneda · días de duración</div><button class="btn" data-act="savePlans">Guardar planes</button><button class="ghost" data-act="addPlan">Agregar plan</button></div>
 <h2>Horario y avisos</h2><div class="card"><div class="two2"><div><label for="so">Abre a las</label><input id="so" type="time" value="${SCH().o}"></div><div><label for="sc">Cierra a las</label><input id="sc" type="time" value="${SCH().c}"></div></div>
@@ -12781,7 +12781,7 @@ function masView(){const l=licInfo();
 ${DEV_CARD?`<h2>Apoya el desarrollo</h2><div class="card"><div class="sub">MyGym lo mantiene una sola persona. Si te sirve, puedes colaborar con una transferencia desde Transfermóvil, la cantidad que quieras.</div><div class="mono big2">${esc(DEV_CARD.replace(/(\d{4})(?=\d)/g,'$1 '))}</div>${DEV_NAME?`<div class="sub">A nombre de ${esc(DEV_NAME)}</div>`:''}<button class="btn" data-act="copyDev">Copiar número de tarjeta</button><div class="note">En Transfermóvil: Transferir › A tarjeta › pega el número. Gracias por apoyar.</div></div>`:''}
 <h2>Licencia</h2><div class="card"><div class="sub">${l.trial?'Prueba gratuita':'Licencia activa'}: ${l.days} días restantes</div><div class="sub">Código de este teléfono</div><div class="mono big2">${esc(S.dev.code)}</div>
 <label for="lc">Nuevo código de activación</label><input id="lc" class="mono" placeholder="CG1L..." autocomplete="off" autocapitalize="off"><button class="btn" data-act="actLic">Activar</button></div>
-<button class="ghost" data-act="resetRole">Cambiar de rol (no borra los datos)</button>`}
+<button class="ghost" data-act="resetRole">Cambiar de rol (no borra los datos)</button><div class="sub ctr">MyGym ${esc(APP_VER)}</div>`}
 
 function segView(){
   const b=bakStatus(),can=canPick();let auto='';
@@ -12886,10 +12886,9 @@ const actions={
   sendOne(){const m=memberById(UI.sq[0]);if(!m)return;window.open(wa('','Tarjeta MyGym de '+m.name+':\n\n'+memberToken(m)),'_blank');UI.sq.shift();if(!UI.sq.length)UI.sq=null;render()},
   skipOne(){UI.sq.shift();if(!UI.sq.length)UI.sq=null;render()},stopSend(){UI.sq=null;render()},
   myPhoto(){$('#sf').click()},
-  impPhoto(){const p=parsePayload(val('pt'),'CG1P.');if(!p||p[0]!=='p'){toast('Ese código no es una foto válida');return}
-    const m=p[1]===S.gym.id?memberById(p[2]):null;if(!m){toast('Esa foto no es de un socio de este gimnasio');return}UI.phPend={m:m.id,ph:p[4]};render()},
-  okPhoto(){const x=UI.phPend,m=x&&memberById(x.m);if(m){m.ph=x.ph;save();UI.flash='Foto actualizada. Envía la tarjeta renovada a '+m.name}UI.phPend=null;render()},
-  noPhotoPend(){UI.phPend=null;render()},
+  impPhoto(d){const p=parsePayload(val('pt'),'CG1P.');if(!p||p[0]!=='p'){toast('Ese código no es una foto válida');return}
+    if(p[1]!==S.gym.id||p[2]!==d.id){toast(p[1]===S.gym.id?'Esa foto es de '+p[3]+', no de este socio':'Esa foto es de otro gimnasio');return}
+    UI.ph=p[4];const i=$('#phv');if(i){i.src=phSrc(p[4]);i.hidden=false}toast('Foto lista. Pulsa Guardar para aplicarla.')},
   pickPhoto(){$('#mf').click()},noPhoto(){UI.ph='';const i=$('#phv');if(i)i.hidden=true},
   copyDev(){copyText(DEV_CARD)},
   copyTok(d){copyText(memberToken(memberById(d.id)))},
