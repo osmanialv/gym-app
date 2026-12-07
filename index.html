@@ -12655,8 +12655,12 @@ function gestorBody(){
   if(UI.tab==='socios'&&UI.mid===0)return memberForm(null);
   return{hoy:hoyView,puerta:puertaView,socios:sociosView,caja:cajaView,mas:masView}[UI.tab]()}
 
+function askRole(r){const n={gestor:'dueño',puerta:'entrenador',socio:'socio'}[r];
+  if(!K&&!ENV){S.mode=r;save();render();return}
+  root.innerHTML=`<div class="page lock"><h1>Entrar como ${n}</h1><p class="lead">Escribe tu PIN${S.gym?' para entrar a '+esc(S.gym.name):''}.</p><input id="apin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN"><button class="btn" data-act="enterRole" data-r="${r}">Entrar</button><button class="ghost" data-act="roleBack">Volver</button></div>`;
+  const i=$('#apin');if(i)i.focus()}
 function roleView(){return`<div class="page"><header><div><h1>MyGym</h1><div class="sub">Funciona sin conexión</div></div></header>
-<p class="lead">¿Cómo vas a usar la app en este teléfono?</p>
+<p class="lead">¿Cómo vas a usar la app en este teléfono?${S.gym||S.cards.length?'<br><span class="sub">Si ya tienes datos aquí, elige tu rol y escribe tu PIN para volver a entrar.</span>':''}</p>
 <button class="big" data-act="roleG"><b>Soy dueño o gestor</b><span>Creo el gimnasio, cobro y emito las tarjetas</span></button>
 <button class="big" data-act="roleP"><b>Soy entrenador (puerta)</b><span>Escaneo las entradas y envío el resumen al dueño</span></button>
 <button class="big" data-act="roleS"><b>Soy socio</b><span>Guardo mi tarjeta con QR de uno o más gimnasios</span></button>
@@ -12844,8 +12848,10 @@ function manRes(q){q=q.toLowerCase();const el=$('#mres');if(!el)return;
 function readPlans(){document.querySelectorAll('.planRow').forEach(r=>{const p=planById(r.dataset.pid);if(p){p.name=r.querySelector('.pn').value.trim()||p.name;p.cur=r.querySelector('.pc').value;p.price=parseInt(r.querySelector('.pp').value,10)||0;p.days=Math.max(1,parseInt(r.querySelector('.pd').value,10)||30)}})}
 const actions={
   tab(d){UI.tab=d.t;UI.sub=null;UI.mid=null;UI.q='';render()},
-  roleG(){root.innerHTML=roleForm('G')},roleP(){root.innerHTML=roleForm('P')},
-  roleS(){S.mode='socio';save();render()},
+  roleG(){if(S.gym&&S.gym.sk)return askRole('gestor');if(S.gym&&!confirm('Este teléfono ya tiene datos de otro gimnasio. Crear uno nuevo los reemplaza. ¿Seguir?'))return;root.innerHTML=roleForm('G')},
+  roleP(){if(S.gym&&!S.gym.sk)return askRole('puerta');if(S.gym&&!confirm('Este teléfono ya tiene el gimnasio de un dueño. Entrar como entrenador lo reemplaza. ¿Seguir?'))return;root.innerHTML=roleForm('P')},
+  roleS(){if(K||S.cards.length)return askRole('socio');S.mode='socio';save();render()},
+  async enterRole(d){const pin=val('apin');try{await persistQ;await openEnv(readStore(),pin)}catch(e){toast('PIN incorrecto');return}S.mode=d.r;UI.tab=d.r==='gestor'?'hoy':UI.tab;save();render()},
   async forcePin(){if(!await newPin())return;save();await persistQ;UI.flash='PIN activado';render()},roleBack(){render()},
   async mkGym(){const n=val('gn'),d=val('dn');if(!n){toast('Escribe el nombre del gimnasio');return}
     const kp=nacl.sign.keyPair(),pk=b64u(kp.publicKey);
@@ -12951,7 +12957,7 @@ document.addEventListener('change',e=>{if(e.target.id==='mf'&&e.target.files[0])
   if(e.target.id==='cm_'||e.target.id==='cp_'){const m=memberById(val('cm_')),p=planById(val('cp_'));if(e.target.id==='cm_'&&m){const pl=planById(m.plan);if(pl){$('#cp_').value=pl.id;$('#ca_').value=quote(pl,val('cc_')||'CUP')}}else if(p)$('#ca_').value=quote(p,val('cc_')||'CUP');calcPay()}
 });
 document.addEventListener('input',e=>{if(e.target.id==='ca_')calcPay()});
-document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='pin')actions.unlock();if(e.target.id==='rpin')actions.restoreEnc()});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='pin')actions.unlock();if(e.target.id==='apin')actions.enterRole({r:document.querySelector('[data-act=enterRole]').dataset.r});if(e.target.id==='rpin')actions.restoreEnc()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S&&S.mode==='gestor'&&!locked&&UI.tab==='hoy'&&!UI.sub&&dueSlot())render();if(document.hidden)hiddenAt=Date.now();else if(K&&hiddenAt&&Date.now()-hiddenAt>120000)lockNow()});
 function after(){}
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
