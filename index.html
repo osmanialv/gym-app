@@ -61,6 +61,7 @@ nav button.on{color:#17653F;font-weight:600}
 .planRow{display:flex;gap:6px}.planRow .pn{flex:2}.planRow .pp,.planRow .pd{flex:1;min-width:0}
 .lock{padding-top:40px}.lockIc{width:56px;height:56px;border-radius:16px;background:#FBEFD9;display:flex;align-items:center;justify-content:center}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#15171C;color:#fff;font-size:14px;padding:10px 16px;border-radius:16px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}#toast.show{opacity:1}
+.planRow .del{flex:none;width:44px;border:1.5px solid #D9D6CE;background:#fff;border-radius:12px;color:#A12A1F;font-size:22px;line-height:1;cursor:pointer}
 </style>
 </head>
 <body>
@@ -12667,7 +12668,7 @@ function cajaView(){const t=dayNum(),pays=S.pay.filter(p=>dayNum(p.ts)===t).sort
 function masView(){const l=licInfo();
   return`<h2>Código del gimnasio</h2><div class="card"><div class="sub">Para que un entrenador use el modo puerta: que escanee este QR o pegue el código.</div><div class="qr">${qrSvg(gymCode(),200)}</div><button class="ghost" data-act="copyGC">Copiar código</button></div>
 <h2>Resumen de un entrenador</h2><div class="card"><textarea id="si" rows="3" placeholder="Pega aquí el resumen (CG1R...)"></textarea><button class="btn" data-act="impSum">Importar entradas</button></div>
-<h2>Planes</h2><div class="card">${S.plans.map(p=>`<div class="planRow" data-pid="${p.id}"><input class="pn" value="${esc(p.name)}" aria-label="Nombre del plan"><input class="pp" type="number" inputmode="numeric" value="${p.price}" aria-label="Precio"><input class="pd" type="number" inputmode="numeric" value="${p.days}" aria-label="Días"></div>`).join('')}<div class="sub">Nombre · precio (CUP) · días de duración</div><button class="btn" data-act="savePlans">Guardar planes</button><button class="ghost" data-act="addPlan">Agregar plan</button></div>
+<h2>Planes</h2><div class="card">${S.plans.map(p=>`<div class="planRow" data-pid="${p.id}"><input class="pn" value="${esc(p.name)}" aria-label="Nombre del plan"><input class="pp" type="number" inputmode="numeric" value="${p.price}" aria-label="Precio"><input class="pd" type="number" inputmode="numeric" value="${p.days}" aria-label="Días"><button class="del" data-act="delPlan" data-id="${p.id}" aria-label="Eliminar plan ${esc(p.name)}">×</button></div>`).join('')}<div class="sub">Nombre · precio (CUP) · días de duración</div><button class="btn" data-act="savePlans">Guardar planes</button><button class="ghost" data-act="addPlan">Agregar plan</button></div>
 <h2>Copia de seguridad</h2><div class="card"><div class="sub">Guárdala cada semana. Contiene la clave del gimnasio: no la compartas.</div><button class="btn" data-act="expBak">Exportar copia</button><input type="file" id="bf" accept=".json,application/json" hidden><button class="ghost" data-act="impBak">Restaurar desde copia</button></div>
 <h2>Licencia</h2><div class="card"><div class="sub">${l.trial?'Prueba gratuita':'Licencia activa'}: ${l.days} días restantes</div><div class="sub">Código de este teléfono</div><div class="mono big2">${esc(S.dev.code)}</div>
 <label for="lc">Nuevo código de activación</label><input id="lc" class="mono" placeholder="CG1L..." autocomplete="off" autocapitalize="off"><button class="btn" data-act="actLic">Activar</button></div>
@@ -12718,6 +12719,7 @@ function manualHtml(){
 function manRes(q){q=q.toLowerCase();const el=$('#mres');if(!el)return;
   el.innerHTML=q?S.members.filter(m=>m.name.toLowerCase().includes(q)).slice(0,6).map(m=>`<button class="row btnrow" data-act="manPick" data-id="${m.id}"><div class="grow nm">${esc(m.name)}</div>${chip(m)}</button>`).join('')||'<div class="empty">Sin resultados.</div>':''}
 
+function readPlans(){document.querySelectorAll('.planRow').forEach(r=>{const p=planById(r.dataset.pid);if(p){p.name=r.querySelector('.pn').value.trim()||p.name;p.price=parseInt(r.querySelector('.pp').value,10)||0;p.days=Math.max(1,parseInt(r.querySelector('.pd').value,10)||30)}})}
 const actions={
   tab(d){UI.tab=d.t;UI.mid=null;UI.q='';render()},
   roleG(){root.innerHTML=roleForm('G')},roleP(){root.innerHTML=roleForm('P')},
@@ -12755,7 +12757,13 @@ const actions={
     if(!m||!p){toast('Elige socio y plan');return}if(!(amt>=0)||isNaN(amt)){toast('Escribe el monto');return}
     const t=dayNum();m.exp=Math.max(t,m.exp)+p.days;m.plan=p.id;S.pay.push({id:rid(6),m:m.id,amt,meth,ts:now(),plan:p.id});save();
     UI.tab='socios';UI.mid=m.id;UI.flash='Cobro registrado. Envía la tarjeta renovada al socio.';render()},
-  savePlans(){document.querySelectorAll('.planRow').forEach(r=>{const p=planById(r.dataset.pid);if(p){p.name=r.querySelector('.pn').value.trim()||p.name;p.price=parseInt(r.querySelector('.pp').value,10)||0;p.days=Math.max(1,parseInt(r.querySelector('.pd').value,10)||30)}});save();UI.flash='Planes guardados';render()},
+  savePlans(){readPlans();save();UI.flash='Planes guardados';render()},
+  delPlan(d){readPlans();const p=planById(d.id);if(!p)return;
+    if(S.plans.length<2){toast('Debe quedar al menos un plan');return}
+    const rest=S.plans.filter(x=>x.id!==p.id),users=S.members.filter(m=>m.plan===p.id);
+    const msg=users.length?`¿Eliminar el plan «${p.name}»? ${users.length} socio(s) pasarán al plan «${rest[0].name}». Los cobros anteriores se conservan.`:`¿Eliminar el plan «${p.name}»? Los cobros anteriores se conservan.`;
+    if(!confirm(msg))return;
+    users.forEach(m=>m.plan=rest[0].id);S.plans=rest;save();UI.flash='Plan eliminado';render()},
   addPlan(){S.plans.push({id:'p'+rid(4),name:'Nuevo plan',price:0,days:30});save();render()},
   copyGC(){copyText(gymCode())},
   expBak(){const o=JSON.stringify(S);download('mygym-copia-'+dayNum()+'.json',o)},
