@@ -12478,7 +12478,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='',DEV_NAME='';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -12778,6 +12778,7 @@ function masView(){const l=licInfo();
 <div class="sub">${CR().upd?'Tasa de elTOQUE actualizada el '+fmtDay(dayNum(CR().upd)):'Sin consultar a elTOQUE'}. Sin internet o sin token se usa la tasa que pongas aquí.</div>
 <button class="btn" data-act="saveCur">Guardar monedas</button><button class="ghost" data-act="fetchRates">Traer tasa de elTOQUE</button></div>
 <h2>Seguridad</h2><button class="ghost" data-act="seg">Copia de seguridad y PIN</button>
+${DEV_CARD?`<h2>Apoya el desarrollo</h2><div class="card"><div class="sub">MyGym lo mantiene una sola persona. Si te sirve, puedes colaborar con una transferencia desde Transfermóvil, la cantidad que quieras.</div><div class="mono big2">${esc(DEV_CARD.replace(/(\d{4})(?=\d)/g,'$1 '))}</div>${DEV_NAME?`<div class="sub">A nombre de ${esc(DEV_NAME)}</div>`:''}<button class="btn" data-act="copyDev">Copiar número de tarjeta</button><div class="note">En Transfermóvil: Transferir › A tarjeta › pega el número. Gracias por apoyar.</div></div>`:''}
 <h2>Licencia</h2><div class="card"><div class="sub">${l.trial?'Prueba gratuita':'Licencia activa'}: ${l.days} días restantes</div><div class="sub">Código de este teléfono</div><div class="mono big2">${esc(S.dev.code)}</div>
 <label for="lc">Nuevo código de activación</label><input id="lc" class="mono" placeholder="CG1L..." autocomplete="off" autocapitalize="off"><button class="btn" data-act="actLic">Activar</button></div>
 <button class="ghost" data-act="resetRole">Cambiar de rol (no borra los datos)</button>`}
@@ -12890,6 +12891,7 @@ const actions={
   okPhoto(){const x=UI.phPend,m=x&&memberById(x.m);if(m){m.ph=x.ph;save();UI.flash='Foto actualizada. Envía la tarjeta renovada a '+m.name}UI.phPend=null;render()},
   noPhotoPend(){UI.phPend=null;render()},
   pickPhoto(){$('#mf').click()},noPhoto(){UI.ph='';const i=$('#phv');if(i)i.hidden=true},
+  copyDev(){copyText(DEV_CARD)},
   copyTok(d){copyText(memberToken(memberById(d.id)))},
   payFor(d){UI.tab='caja';UI.mid=d.id;render()},
   meth(d){$('#me').classList.toggle('on',d.m==='e');$('#mt').classList.toggle('on',d.m==='t');calcPay()},
