@@ -64,6 +64,8 @@ nav button.on{color:#17653F;font-weight:600}
 .planRow .del{flex:none;width:44px;border:1.5px solid #D9D6CE;background:#fff;border-radius:12px;color:#A12A1F;font-size:22px;line-height:1;cursor:pointer}
 
 .chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink,#15171C)}.chk input{width:auto}
+
+.ov{position:fixed;inset:0;background:rgba(21,23,28,.55);display:flex;align-items:flex-end;justify-content:center;z-index:50}.ovc{background:#fff;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:20px 18px 28px;max-height:90vh;overflow:auto}.ovc h2{margin-top:0}
 </style>
 </head>
 <body>
@@ -12609,19 +12611,19 @@ function restoreView(){return`<div class="page lock"><h1>Copia cifrada</h1><p cl
 function pinFields(){return`<label for="p1">Crea tu PIN (6 o más dígitos)</label><input id="p1" type="password" inputmode="numeric" autocomplete="off">
 <label for="p2">Repite el PIN</label><input id="p2" type="password" inputmode="numeric" autocomplete="off">
 <div class="note">El PIN se pide siempre para entrar. Si lo olvidas no se puede recuperar.</div>`}
-function forcePinView(){return`<div class="page"><header><div><h1>Protege tu acceso</h1></div></header>${pinFields()}<button class="btn" data-act="forcePin">Guardar PIN y entrar</button></div>`}
+function forcePinView(){return`<div class="ov"><div class="ovc"><h2>Crea tu PIN</h2><div class="sub">Para seguir, protege la app con un PIN. Se pedirá cada vez que entres.</div>${pinFields()}<button class="btn" data-act="forcePin">Guardar PIN y continuar</button></div></div>`}
 async function newPin(){const a=val('p1'),b=val('p2');if(a.length<6){toast('Usa un PIN de 6 o más dígitos');return false}if(a!==b){toast('Los PIN no coinciden');return false}
   const salt=crypto.getRandomValues(new Uint8Array(16));K={key:await deriveKey(a,salt),salt};return true}
 function render(){
   stopCam();
   if(locked){root.innerHTML=pinView();return}
   let h='';
-  if(S.mode&&!K)h=forcePinView();
-  else if(!S.mode)h=roleView();
+  if(!S.mode)h=roleView();
   else if(S.mode==='gestor'&&!licInfo().ok)h=lockView();
   else if(S.mode==='gestor')h=shell(gestorBody(),gestorTabs());
   else if(S.mode==='puerta')h=shell(puertaView(),null);
   else h=shell(socioView(),null);
+  if(S.mode&&!K)h+=forcePinView();
   root.innerHTML=h;
   if(UI.flash){toast(UI.flash);UI.flash=''}
   after();autoRates();
@@ -12649,16 +12651,13 @@ function roleForm(kind){
   if(kind==='G')return`<div class="page"><header><div><h1>Crear gimnasio</h1></div></header>
 <label for="gn">Nombre del gimnasio</label><input id="gn" placeholder="Gym Central" autocomplete="off">
 <label for="dn">Tu nombre</label><input id="dn" placeholder="Nombre del dueño" autocomplete="off">
-<label for="p1">PIN para proteger los datos (6 o más dígitos)</label><input id="p1" type="password" inputmode="numeric" autocomplete="off">
-<label for="p2">Repite el PIN</label><input id="p2" type="password" inputmode="numeric" autocomplete="off">
-<div class="note">Con el PIN, los datos del teléfono y las copias de seguridad van cifrados. Si lo olvidas no se pueden recuperar.</div>
-<button class="btn" data-act="mkGym">Crear y empezar (30 días de prueba)</button><button class="ghost" data-act="roleBack">Volver</button></div>`;
+<button class="btn" data-act="mkGym">Crear gimnasio</button><button class="ghost" data-act="roleBack">Volver</button></div>`;
   if(kind==='P')return`<div class="page"><header><div><h1>Modo puerta</h1></div></header>
 <label for="dn">Tu nombre</label><input id="dn" placeholder="Nombre del entrenador" autocomplete="off">
 <label for="gc">Código del gimnasio</label><textarea id="gc" rows="3" placeholder="Pégalo aquí (CG1G...)"></textarea>
 <div class="camBox" id="cb"><video id="cv" muted playsinline></video></div><div class="sub" id="cm"></div>
 <button class="ghost" data-act="camGC">Escanear el QR del gimnasio</button>
-${pinFields()}<button class="btn" data-act="mkPuerta">Entrar</button><button class="ghost" data-act="roleBack">Volver</button></div>`;
+<button class="btn" data-act="mkPuerta">Entrar</button><button class="ghost" data-act="roleBack">Volver</button></div>`;
   if(kind==='S')return`<div class="page"><header><div><h1>Soy socio</h1></div></header>${pinFields()}<button class="btn" data-act="mkSocio">Entrar</button><button class="ghost" data-act="roleBack">Volver</button></div>`;
   if(kind==='S')return`<div class="page"><header><div><h1>Soy socio</h1></div></header>${pinFields()}<button class="btn" data-act="mkSocio">Entrar</button><button class="ghost" data-act="roleBack">Volver</button></div>`;
   return''}
@@ -12819,16 +12818,13 @@ function readPlans(){document.querySelectorAll('.planRow').forEach(r=>{const p=p
 const actions={
   tab(d){UI.tab=d.t;UI.sub=null;UI.mid=null;UI.q='';render()},
   roleG(){root.innerHTML=roleForm('G')},roleP(){root.innerHTML=roleForm('P')},
-  roleS(){root.innerHTML=roleForm('S')},
-  async mkSocio(){if(!await newPin())return;S.mode='socio';save();await persistQ;render()},
+  roleS(){S.mode='socio';save();render()},
   async forcePin(){if(!await newPin())return;save();await persistQ;UI.flash='PIN activado';render()},roleBack(){render()},
-  async mkGym(){const n=val('gn'),d=val('dn'),a=val('p1'),b=val('p2');if(!n){toast('Escribe el nombre del gimnasio');return}
-    if(a.length<6){toast('Usa un PIN de 6 o más dígitos');return}if(a!==b){toast('Los PIN no coinciden');return}
-    const kp=nacl.sign.keyPair(),pk=b64u(kp.publicKey),salt=crypto.getRandomValues(new Uint8Array(16));K={key:await deriveKey(a,salt),salt};
-    S.gym={id:pk.slice(0,8),name:n,pk,sk:b64u(kp.secretKey)};S.dev.name=d||'Dueño';S.mode='gestor';S.first=dayNum();S.plans=[{id:'p1',name:'Mensual',price:0,days:30,cur:'CUP'}];UI.tab='mas';save();await persistQ;UI.flash='Define el precio del plan Mensual en Más › Planes';render()},
+  async mkGym(){const n=val('gn'),d=val('dn');if(!n){toast('Escribe el nombre del gimnasio');return}
+    const kp=nacl.sign.keyPair(),pk=b64u(kp.publicKey);
+    S.gym={id:pk.slice(0,8),name:n,pk,sk:b64u(kp.secretKey)};S.dev.name=d||'Dueño';S.mode='gestor';S.first=dayNum();S.plans=[{id:'p1',name:'Mensual',price:0,days:30,cur:'CUP'}];UI.tab='mas';save();render()},
   async mkPuerta(){const n=val('dn'),g=parsePayload(val('gc'),'CG1G.');if(!n){toast('Escribe tu nombre');return}
     if(!g||g.length<2){toast('Código del gimnasio no válido');return}
-    if(!await newPin())return;
     S.gym={id:g[1].slice(0,8),name:g[0],pk:g[1]};S.dev.name=n;S.mode='puerta';save();await persistQ;render()},
   camGC(){camInto('cv','cm',t=>{const g=parsePayload(t,'CG1G.');if(g){$('#gc').value=t;stopCam();$('#cb').classList.remove('on');toast('Código leído')}})},
   camDoor(){camInto('cv','cm',doorScan)},
