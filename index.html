@@ -62,6 +62,8 @@ nav button.on{color:#17653F;font-weight:600}
 .lock{padding-top:40px}.lockIc{width:56px;height:56px;border-radius:16px;background:#FBEFD9;display:flex;align-items:center;justify-content:center}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#15171C;color:#fff;font-size:14px;padding:10px 16px;border-radius:16px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}#toast.show{opacity:1}
 .planRow .del{flex:none;width:44px;border:1.5px solid #D9D6CE;background:#fff;border-radius:12px;color:#A12A1F;font-size:22px;line-height:1;cursor:pointer}
+
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink,#15171C)}.chk input{width:auto}
 </style>
 </head>
 <body>
@@ -12470,7 +12472,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -12481,7 +12483,7 @@ function mkDevCode(){const al='ABCDEFGHJKMNPQRSTUVWXYZ23456789',a=new Uint8Array
 const normCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 
 /* ---------- estado ---------- */
-function fresh(){return{v:1,mode:null,dev:{name:'',code:mkDevCode()},gym:null,members:[],plans:[],pay:[],att:[],cards:[],lic:null,first:0,seen:0,cur:{r:{USD:0,EUR:0},auto:false,tok:'',upd:0,dest:{CUP:'',USD:'',EUR:''}}}}
+function fresh(){return{v:1,mode:null,dev:{name:'',code:mkDevCode()},gym:null,members:[],plans:[],pay:[],att:[],cards:[],lic:null,first:0,seen:0,cur:{r:{USD:0,EUR:0},auto:false,tok:'',upd:0,stamp:0,dest:{CUP:'',USD:'',EUR:''}}}}
 let storageOK=true,ENV=null,locked=false,K=null,hiddenAt=0;
 function readStore(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
 let S=null;
@@ -12506,6 +12508,12 @@ const CR=()=>{if(!S.cur)S.cur=fresh().cur;return S.cur};
 const rateOf=c=>c==='CUP'?1:(Number(CR().r[c])||0);
 const toCUP=(v,c)=>v*rateOf(c);
 const fromCUP=(v,c)=>c==='CUP'?Math.round(v):Math.round(v/rateOf(c)*100)/100;
+function applyRate(text){const t=String(text).trim();const p=parseSigned(t,'CG1T.',VENDOR_PK)||parseSigned(t,'CG1T.',RATE_PK);
+  if(!p||p[0]!=='T')return 0;const c=CR();if(!(p[3]>(c.stamp||0)))return 2;
+  if(p[1]>0)c.r.USD=p[1];if(p[2]>0)c.r.EUR=p[2];c.stamp=p[3];c.upd=p[3]*60000;return 1}
+let ratesTry=0;
+async function autoRates(){if(!S||!S.mode||S.mode!=='gestor'||CR().auto===false||Date.now()-ratesTry<6*3600e3||(typeof navigator!=='undefined'&&navigator.onLine===false))return;ratesTry=Date.now();
+  try{const r=await fetch('./tasas.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(applyRate(j.t)===1){save();if(!UI.sub&&(UI.tab==='mas'||UI.tab==='caja'))render()}}catch(e){}}
 const payLabel=p=>p.cur&&p.cur!=='CUP'?money(p.o)+' '+p.cur+' ('+money(p.amt)+' CUP)':money(p.amt)+' CUP';
 let UI={tab:'hoy',sub:null,mid:null,q:'',cardG:null,flash:'',pend:null};
 
@@ -12616,7 +12624,7 @@ function render(){
   else h=shell(socioView(),null);
   root.innerHTML=h;
   if(UI.flash){toast(UI.flash);UI.flash=''}
-  after();
+  after();autoRates();
 }
 function head(){
   let name=S.gym?S.gym.name:'MyGym',sub={gestor:'Gestor',puerta:'Modo puerta · '+esc(S.dev.name||''),socio:'Socio'}[S.mode]||'';
@@ -12734,7 +12742,9 @@ function masView(){const l=licInfo();
 <label for="dC">Transferencia en CUP: tarjeta o cuenta</label><input id="dC" value="${esc(CR().dest.CUP||'')}">
 <label for="dU">Transferencia en USD: tarjeta (clásica)</label><input id="dU" value="${esc(CR().dest.USD||'')}">
 <label for="dE">Transferencia en EUR: tarjeta</label><input id="dE" value="${esc(CR().dest.EUR||'')}">
-<label for="tk">Token de elTOQUE (opcional)</label><input id="tk" type="password" autocomplete="off" value="${esc(CR().tok||'')}">
+<label for="rt">Código de tasa (CG1T...) enviado por tu proveedor</label><textarea id="rt" rows="2" placeholder="Pega aquí el código de tasa"></textarea><button class="ghost" data-act="impRate">Aplicar código de tasa</button>
+<label class="chk"><input type="checkbox" id="au" ${CR().auto===false?'':'checked'}> Actualizar la tasa sola cuando haya internet</label>
+<label for="tk">Token propio de elTOQUE (opcional)</label><input id="tk" type="password" autocomplete="off" value="${esc(CR().tok||'')}">
 <div class="sub">${CR().upd?'Tasa de elTOQUE actualizada el '+fmtDay(dayNum(CR().upd)):'Sin consultar a elTOQUE'}. Sin internet o sin token se usa la tasa que pongas aquí.</div>
 <button class="btn" data-act="saveCur">Guardar monedas</button><button class="ghost" data-act="fetchRates">Traer tasa de elTOQUE</button></div>
 <h2>Seguridad</h2><button class="ghost" data-act="seg">Copia de seguridad y PIN</button>
@@ -12850,13 +12860,14 @@ const actions={
     const rec={id:rid(6),m:m.id,amt,meth,ts:now(),plan:p.id};if(cur!=='CUP'){rec.cur=cur;rec.o=o;rec.r=rateOf(cur)}
     S.pay.push(rec);save();
     UI.tab='socios';UI.mid=m.id;UI.flash='Cobro registrado. Envía la tarjeta renovada al socio.';render()},
-  saveCur(){const c=CR();c.r.USD=parseFloat(val('rU'))||0;c.r.EUR=parseFloat(val('rE'))||0;c.dest.CUP=val('dC');c.dest.USD=val('dU');c.dest.EUR=val('dE');c.tok=val('tk');save();UI.flash='Monedas guardadas';render()},
+  saveCur(){const c=CR();c.r.USD=parseFloat(val('rU'))||0;c.r.EUR=parseFloat(val('rE'))||0;c.dest.CUP=val('dC');c.dest.USD=val('dU');c.dest.EUR=val('dE');c.tok=val('tk');const au=$('#au');if(au)c.auto=au.checked;save();UI.flash='Monedas guardadas';render()},
+  impRate(){const r=applyRate(val('rt'));if(r===1){save();UI.flash='Tasa actualizada';render()}else toast(r===2?'Ese código es más viejo que la tasa actual':'Código de tasa no válido')},
   async fetchRates(){actions.saveCur();const c=CR();if(!c.tok){toast('Pon tu token de elTOQUE o escribe la tasa a mano');return}
     try{const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),12000);
       const r=await fetch('https://tasas.eltoque.com/v1/trmi',{headers:{Authorization:'Bearer '+c.tok},signal:ctl.signal});clearTimeout(to);
       if(!r.ok)throw new Error('http '+r.status);const j=await r.json(),t=j.tasas||j.rates||j;
       const u=parseFloat(t.USD),e=parseFloat(t.ECU??t.EUR);if(!(u>0))throw new Error('formato');
-      c.r.USD=u;if(e>0)c.r.EUR=e;c.upd=now();save();UI.flash='Tasas actualizadas';render()}
+      c.r.USD=u;if(e>0)c.r.EUR=e;c.upd=now();c.stamp=Math.floor(now()/60000);save();UI.flash='Tasas actualizadas';render()}
     catch(err){toast('No se pudo consultar elTOQUE. Usa la tasa manual.')}},
   savePlans(){readPlans();save();UI.flash='Planes guardados';render()},
   delPlan(d){readPlans();const p=planById(d.id);if(!p)return;
@@ -12906,7 +12917,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(K&&hiddenAt&&Date.now()-hiddenAt>120000)lockNow()});
 function after(){}
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-window.__cg={get S(){return S},get K(){return K},get locked(){return locked},BK,writeBak,serialize,lockNow,persist:()=>persistQ,render,actions,doorScan,licInfo,memberToken,importCard,UI,gymCode,dayNum};
+window.__cg={applyRate,get S(){return S},get K(){return K},get locked(){return locked},BK,writeBak,serialize,lockNow,persist:()=>persistQ,render,actions,doorScan,licInfo,memberToken,importCard,UI,gymCode,dayNum};
 if(!locked)loadHandle();
 render();
 })();
