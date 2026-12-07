@@ -1,5 +1,6 @@
-# Servidor de sincronización de MyGym
+# Servidor de sincronización de MyGym (opcional)
 
-Opcional. La app funciona sin él; con él, el WOD, las tarjetas renovadas y las fotos viajan solas cuando hay internet.
+Con él, el WOD, las tarjetas renovadas y las fotos viajan solas cuando hay internet. La app funciona igual sin él.
 
-Se publica en Deno Deploy (gratis) con el archivo `main.ts` de esta carpeta. No guarda contraseñas: todo va firmado con la clave de cada gimnasio.
+Se publica en Render (gratis): Web Service, repositorio `gym-app`, carpeta raíz `server`, build `npm install`, start `npm start`.
+En el plan gratis duerme tras 15 minutos sin uso (la primera consulta tarda) y puede perder los datos al reiniciar; las apps vuelven a subirlos solas.

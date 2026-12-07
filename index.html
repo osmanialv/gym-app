@@ -12482,7 +12482,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v17',SYNC_URL='';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v18',SYNC_URL='';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -12609,7 +12609,7 @@ function attChart(){const t=dayNum(),hrs=new Array(24).fill(0),wd=new Array(7).f
   return`<h2>Asistencia (30 días)</h2><div class="card"><div class="sub">Hora más llena: ${pk}:00 · ${n} entradas</div><div class="bars">${bars(hrs,H,h=>h%3===0?h:'',mh)}</div><div class="sub">Por día de la semana</div><div class="bars">${bars(wd,[0,1,2,3,4,5,6],i=>'LMXJVSD'[i],mw)}</div></div>`}
 /* ---------- sincronización opcional ---------- */
 const sBase=()=>String(window.__SYNC||SYNC_URL||'').replace(/\/+$/,'');
-async function api(path,body){const b=sBase();if(!b)return null;try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),12000);
+async function api(path,body){const b=sBase();if(!b)return null;try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),55000);
   const r=await fetch(b+path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:ctl.signal}:{signal:ctl.signal});clearTimeout(to);const j=await r.json();return j&&j.ok?j:null}catch(e){return null}}
 const signArr=a=>b64u(nacl.sign.detached(enc.encode(JSON.stringify(a)),unb64u(S.gym.sk)));
 function ownerReq(what,extra,more){const ts=Math.floor(Date.now()/60000);return Object.assign({g:S.gym.id,pk:S.gym.pk,ts,sig:signArr([what,S.gym.id,ts,...(extra||[])])},more||{})}
@@ -12631,9 +12631,14 @@ async function syncSocio(){if(!sBase()||!S.cards.length)return null;const keep=U
     const r2=await api('/api/wod?g='+encodeURIComponent(c.g)+(c.tr?'&tr='+encodeURIComponent(c.tr):''));
     if(r2){if(r2.g)storeWod(c,{s:'g',a:r2.g.a,d:r2.g.d,tx:r2.g.tx,ts:r2.g.ts});if(c.tr&&r2.t)storeWod(c,{s:'t',a:r2.t.a,d:r2.t.d,tx:r2.t.tx,ts:r2.t.ts})}}
   UI.cardG=keep;const chg=before!==JSON.stringify(S.cards);S.sync={last:Date.now()};save(true);return chg?'chg':true}
+async function bootCheck(){const r=await api('/api/ping');if(!r)return false;
+  if(r.boot&&S.syncBoot!==r.boot){const first=!S.syncBoot;S.syncBoot=r.boot;S.syncH={};
+    if(!first||true){const own=S.mode==='gestor',w=(S.wods||[]).filter(x=>x.sc===(own?'g':'t')).slice(-1)[0];
+      if(w&&w.d>=dayNum()-1){if(own)await api('/api/wod',ownerReq('wod',[w.d,w.tx],{sc:'g',d:w.d,tx:w.tx,a:S.dev.name}));else if(S.pass)await api('/api/wod',{g:S.gym.id,sc:'t',d:w.d,tx:w.tx,ts:Math.floor(Date.now()/60000),pass:S.pass})}}}
+  return true}
 async function runSync(force){if(syncing||!S||!S.mode||locked||!sBase()||CRsync()===false&&!force)return;if(!force&&Date.now()-lastSync<5*60e3)return;
   if(typeof navigator!=='undefined'&&navigator.onLine===false&&!force)return;syncing=true;lastSync=Date.now();
-  try{const r=S.mode==='gestor'?await syncOwner():S.mode==='socio'?await syncSocio():null;if(r&&(r==='chg'||r.ph)&&!UI.sub&&(S.mode==='socio'||UI.tab==='hoy'||UI.tab==='socios'))render();return r}finally{syncing=false}}
+  try{if(!await bootCheck())return null;const r=S.mode==='gestor'?await syncOwner():S.mode==='socio'?await syncSocio():S.mode==='puerta'?true:null;if(r&&(r==='chg'||r.ph)&&!UI.sub&&(S.mode==='socio'||UI.tab==='hoy'||UI.tab==='socios'))render();return r}finally{syncing=false}}
 const CRsync=()=>true;
 function kickSync(){clearTimeout(kickT);kickT=setTimeout(()=>{lastSync=0;runSync()},1500)}
 const syncCard=()=>sBase()?`<h2>Sincronización</h2><div class="card"><div class="sub">${S.sync&&S.sync.last?'Última vez: '+fmtDay(dayNum(S.sync.last))+' '+fmtTime(S.sync.last):'Todavía no se ha sincronizado'}. Con internet, la app envía y recibe tarjetas, fotos y WOD sola.</div><button class="ghost" data-act="syncNow">Sincronizar ahora</button></div>`:''

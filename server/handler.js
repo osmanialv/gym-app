@@ -1,4 +1,5 @@
 // Servidor de sincronización de MyGym. Portable: recibe el almacén (kv) y tweetnacl.
+// 'boot' identifica el almacén: si se pierde (reinicio sin disco), cambia y las apps vuelven a subir sus datos.
 // kv: { get(key)->Promise<any|null>, set(key,val)->Promise, delete(key)->Promise }
 const enc = new TextEncoder();
 const unb = (s) => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
@@ -27,7 +28,7 @@ export function makeHandler({ kv, nacl, now = () => Date.now() }) {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     const url = new URL(req.url), path = url.pathname.replace(/\/+$/, '');
     try {
-      if (path === '/api/ping') return json({ ok: true, t: now() });
+      if (path === '/api/ping') return json({ ok: true, t: now(), boot: await kv.get(['boot']) });
 
       // WOD: publicar (dueño firma; entrenador con pase firmado por el dueño)
       if (path === '/api/wod' && req.method === 'POST') {

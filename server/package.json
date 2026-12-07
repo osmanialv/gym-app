@@ -1,0 +1,9 @@
+{
+  "name": "mygym-sync",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node node.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "tweetnacl": "1.0.3" }
+}
