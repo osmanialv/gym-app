@@ -12482,16 +12482,26 @@ const normCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 
 /* ---------- estado ---------- */
 function fresh(){return{v:1,mode:null,dev:{name:'',code:mkDevCode()},gym:null,members:[],plans:[],pay:[],att:[],cards:[],lic:null,first:0,seen:0}}
-let storageOK=true;
-function load(){try{const j=localStorage.getItem(KEY);if(j){const o=JSON.parse(j);if(o&&o.v===1)return o}}catch(e){}return fresh()}
-let S=load();
-function save(){try{S.seen=Math.max(S.seen||0,Date.now());localStorage.setItem(KEY,JSON.stringify(S))}catch(e){storageOK=false}}
+let storageOK=true,ENV=null,locked=false,K=null,hiddenAt=0;
+function readStore(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
+let S=null;
+{const st=readStore();if(st&&st.enc){locked=true;ENV=st}else S=(st&&st.v===1)?st:fresh()}
+async function deriveKey(pin,salt){const km=await crypto.subtle.importKey('raw',enc.encode(pin),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function sealObj(obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},K.key,enc.encode(JSON.stringify(obj))));return{enc:1,salt:b64u(K.salt),iv:b64u(iv),ct:b64u(ct)}}
+async function openEnv(env,pin){const salt=unb64u(env.salt);const key=await deriveKey(pin,salt);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64u(env.iv)},key,unb64u(env.ct));return{obj:JSON.parse(dec.decode(pt)),key:{key,salt}}}
+async function serialize(){return K?JSON.stringify(await sealObj(S)):JSON.stringify(S)}
+let persistQ=Promise.resolve();
+function save(noBak){
+  S.seen=Math.max(S.seen||0,Date.now());
+  if(!K){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){storageOK=false}}
+  else persistQ=persistQ.then(async()=>{try{localStorage.setItem(KEY,await serialize())}catch(e){storageOK=false}});
+  if(!noBak)scheduleBackup()}
 const now=()=>Math.max(Date.now(),S.seen||0);
 const dayNum=t=>{const d=new Date(t==null?now():t);return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000)};
 const fmtDay=n=>new Date(n*86400000).toLocaleDateString('es',{day:'numeric',month:'short',timeZone:'UTC'});
 const fmtTime=t=>new Date(t).toLocaleTimeString('es',{hour:'numeric',minute:'2-digit'});
 const money=n=>Number(n||0).toLocaleString('es').replace(/,/g,' ');
-let UI={tab:'hoy',mid:null,q:'',cardG:null,flash:''};
+let UI={tab:'hoy',sub:null,mid:null,q:'',cardG:null,flash:'',pend:null};
 
 /* ---------- firmas ---------- */
 function signTok(prefix,arr,skB64){const pb=enc.encode(JSON.stringify(arr));return prefix+b64u(pb)+'.'+b64u(nacl.sign.detached(pb,unb64u(skB64)))}
@@ -12530,10 +12540,30 @@ function qrSvg(text,px){const q=qrcode(0,'L');q.addData(text);q.make();const n=q
   return`<svg viewBox="-2 -2 ${n+4} ${n+4}" width="${px}" height="${px}" shape-rendering="crispEdges" role="img" aria-label="Código QR"><rect x="-2" y="-2" width="${n+4}" height="${n+4}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`}
 function toast(t){const e=$('#toast');e.textContent=t;e.className='show';clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',2600)}
 async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copiado')}catch(x){toast('No se pudo copiar')}a.remove()}}
-function download(name,text){const f=new File([text],name,{type:'application/json'});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).catch(()=>{});return}
-  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+async function download(name,text){const f=new File([text],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name});return true}catch(e){return false}}
+  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}
 const val=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
+
+/* ---------- copia de seguridad ---------- */
+const canPick=()=>'showSaveFilePicker' in window&&window.self===window.top;
+const BK={handle:null,perm:'none',err:''};let bakT=0;
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('mygym',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbGet(k){const d=await idb();return new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function idbSet(k,v){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
+async function loadHandle(){try{if(!canPick())return;BK.handle=(await idbGet('bak'))||null;if(BK.handle)BK.perm=(await BK.handle.queryPermission({mode:'readwrite'}))==='granted'?'ok':'ask';refreshBakUI()}catch(e){}}
+function refreshBakUI(){if(locked||!S||S.mode!=='gestor')return;if(UI.tab==='hoy'||(UI.tab==='mas'&&UI.sub==='seg'))render()}
+async function writeBak(){
+  if(!BK.handle||!S)return false;
+  try{
+    if((await BK.handle.queryPermission({mode:'readwrite'}))!=='granted'){BK.perm='ask';refreshBakUI();return false}
+    const text=await serialize();const w=await BK.handle.createWritable();await w.write(text);await w.close();
+    S.lastBak=Date.now();S.lastBakKind='auto';BK.perm='ok';BK.err='';save(true);refreshBakUI();return true
+  }catch(e){BK.err=String((e&&e.name)||e);BK.perm='ask';refreshBakUI();return false}}
+function scheduleBackup(){if(!BK.handle||BK.perm!=='ok'||!S||S.mode!=='gestor')return;clearTimeout(bakT);bakT=setTimeout(writeBak,4000)}
+function bakStatus(){const lb=S.lastBak;if(!lb)return{k:'bad',t:'Todavía no has guardado ninguna copia'};
+  const d=Math.floor((now()-lb)/864e5);return{k:d>7?'bad':d>3?'warn':'ok',t:'Última copia: '+fmtDay(dayNum(lb))+', '+fmtTime(lb)+(S.lastBakKind==='auto'?' (automática)':' (manual)')}}
+function lockNow(){if(!K)return;persistQ.then(()=>{ENV=readStore();S=null;K=null;locked=true;stopCam();render()})}
 
 /* ---------- cámara ---------- */
 let cam=null;
@@ -12559,8 +12589,11 @@ async function camInto(videoId,msgId,onCode){
 
 /* ---------- vistas ---------- */
 const root=$('#app');
+function pinView(){return`<div class="page lock"><div class="lockIc"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A4B0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></div><h1>MyGym</h1><p class="lead">Escribe tu PIN para abrir la app.</p><input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN"><button class="btn" data-act="unlock">Abrir</button></div>`}
+function restoreView(){return`<div class="page lock"><h1>Copia cifrada</h1><p class="lead">Esta copia está protegida. Escribe el PIN con el que se guardó.</p><input id="rpin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN de la copia"><button class="btn" data-act="restoreEnc">Restaurar</button><button class="ghost" data-act="roleBack">Cancelar</button></div>`}
 function render(){
   stopCam();
+  if(locked){root.innerHTML=pinView();return}
   let h='';
   if(!S.mode)h=roleView();
   else if(S.mode==='gestor'&&!licInfo().ok)h=lockView();
@@ -12579,6 +12612,7 @@ function shell(body,tabs){return`<div class="page">${head()}${body}</div>${tabs|
 const tabDefs={hoy:['Hoy','<path d="M4 11l8-7 8 7v9H4z"/>'],puerta:['Puerta','<path d="M4 8V5h3M17 4h3v3M20 16v3h-3M7 20H4v-3M4 12h16"/>'],socios:['Socios','<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M17 5a3.5 3.5 0 010 7M21.5 20c0-2.6-1.6-4.6-4-5.5"/>'],caja:['Caja','<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>'],mas:['Más','<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>']};
 function gestorTabs(){return'<nav>'+Object.keys(tabDefs).map(k=>`<button data-act="tab" data-t="${k}" class="${UI.tab===k?'on':''}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${tabDefs[k][1]}</svg>${tabDefs[k][0]}</button>`).join('')+'</nav>'}
 function gestorBody(){
+  if(UI.tab==='mas'&&UI.sub==='seg')return segView();
   if(UI.tab==='socios'&&UI.mid)return memberView();
   if(UI.tab==='socios'&&UI.mid===0)return memberForm(null);
   return{hoy:hoyView,puerta:puertaView,socios:sociosView,caja:cajaView,mas:masView}[UI.tab]()}
@@ -12616,9 +12650,11 @@ function hoyView(){
   const ina=S.members.filter(m=>m.exp>=t&&(lastAtt(m.id)?dayNum(lastAtt(m.id))<=t-10:(m.created||0)<=now()-10*864e5)).sort((a,b)=>lastAtt(a.id)-lastAtt(b.id));
   const first=m=>m.name.split(' ')[0];
   const row=(m,txt,cls,href,lbl,solid)=>`<div class="row"><div class="grow"><div class="nm">${esc(m.name)}</div><div class="s ${cls}">${txt}</div></div><a class="${solid?'abtn':'abtn o'}" target="_blank" rel="noopener" href="${href}">${lbl}</a></div>`;
-  return`<div class="okbar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>Funciona sin conexión · datos guardados en este teléfono</div>
+  const bk=bakStatus(),needPerm=!!BK.handle&&BK.perm!=='ok',showBak=S.members.length>0&&(bk.k==='bad'||needPerm);
+  const bakBanner=showBak?`<div class="card"><div class="nm">${needPerm?'Falta tu permiso para la copia automática':'Hace tiempo que no guardas una copia'}</div><div class="sub">${esc(bk.t)}</div><button class="btn" data-act="${needPerm?'reBak':'expBak'}">${needPerm?'Reactivar copia automática':'Guardar copia ahora'}</button></div>`:'';
+  return`${bakBanner}<div class="okbar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>Funciona sin conexión · datos guardados en este teléfono</div>
 <div class="two"><div class="card grow2"><div class="sub">Caja de hoy</div><div class="num">${money(tot)} <small>CUP</small></div><div class="sub">Efectivo ${money(ef)} · Transf. ${money(tot-ef)}</div></div>
-<div class="card"><div class="sub">Entraron hoy</div><div class="num">${hoyAtt}</div><div class="sub">de ${S.members.length} socios</div></div></div>
+<div class="card"><div class="sub">Entraron hoy</div><div class="num">${hoyAtt}</div><div class="sub">de ${S.members.length} ${S.members.length===1?'socio':'socios'}</div></div></div>
 <h2>Vencen esta semana <span class="cnt warnT">${ven.length}</span></h2>
 <div class="list">${ven.length?ven.slice(0,5).map(m=>{const d=m.exp-t;return row(m,(d===0?'Vence hoy':d===1?'Vence mañana':'Vence en '+d+' días')+' · '+esc((planById(m.plan)||{}).name||''),'warnT',wa(m.phone,`Hola ${first(m)}, te recordamos que tu membresía en ${S.gym.name} vence ${d===0?'hoy':'el '+fmtDay(m.exp)}. ¡Te esperamos!`),'Avisar',true)}).join(''):'<div class="empty">Nadie vence esta semana.</div>'}</div>
 <h2>Llevan días sin venir <span class="cnt badT">${ina.length}</span></h2>
@@ -12669,11 +12705,28 @@ function masView(){const l=licInfo();
   return`<h2>Código del gimnasio</h2><div class="card"><div class="sub">Para que un entrenador use el modo puerta: que escanee este QR o pegue el código.</div><div class="qr">${qrSvg(gymCode(),200)}</div><button class="ghost" data-act="copyGC">Copiar código</button></div>
 <h2>Resumen de un entrenador</h2><div class="card"><textarea id="si" rows="3" placeholder="Pega aquí el resumen (CG1R...)"></textarea><button class="btn" data-act="impSum">Importar entradas</button></div>
 <h2>Planes</h2><div class="card">${S.plans.map(p=>`<div class="planRow" data-pid="${p.id}"><input class="pn" value="${esc(p.name)}" aria-label="Nombre del plan"><input class="pp" type="number" inputmode="numeric" value="${p.price}" aria-label="Precio"><input class="pd" type="number" inputmode="numeric" value="${p.days}" aria-label="Días"><button class="del" data-act="delPlan" data-id="${p.id}" aria-label="Eliminar plan ${esc(p.name)}">×</button></div>`).join('')}<div class="sub">Nombre · precio (CUP) · días de duración</div><button class="btn" data-act="savePlans">Guardar planes</button><button class="ghost" data-act="addPlan">Agregar plan</button></div>
-<h2>Copia de seguridad</h2><div class="card"><div class="sub">Guárdala cada semana. Contiene la clave del gimnasio: no la compartas.</div><button class="btn" data-act="expBak">Exportar copia</button><input type="file" id="bf" accept=".json,application/json" hidden><button class="ghost" data-act="impBak">Restaurar desde copia</button></div>
+<h2>Seguridad</h2><button class="ghost" data-act="seg">Copia de seguridad y PIN</button>
 <h2>Licencia</h2><div class="card"><div class="sub">${l.trial?'Prueba gratuita':'Licencia activa'}: ${l.days} días restantes</div><div class="sub">Código de este teléfono</div><div class="mono big2">${esc(S.dev.code)}</div>
 <label for="lc">Nuevo código de activación</label><input id="lc" class="mono" placeholder="CG1L..." autocomplete="off" autocapitalize="off"><button class="btn" data-act="actLic">Activar</button></div>
 <button class="ghost" data-act="resetRole">Cambiar de rol (no borra los datos)</button>`}
 
+function segView(){
+  const b=bakStatus(),can=canPick();let auto='';
+  if(can){
+    if(!BK.handle)auto='<div class="sub">Elige una vez dónde guardar la copia (por ejemplo Documentos). Después la app la actualiza sola cada vez que cambies algo.</div><button class="btn" data-act="pickBak">Elegir dónde guardar</button>';
+    else if(BK.perm==='ok')auto='<div class="okbar">Copia automática activada</div><button class="ghost" data-act="pickBak">Cambiar ubicación</button>';
+    else auto='<div class="note bad">Hace falta tu permiso para seguir guardando sola.</div><button class="btn" data-act="reBak">Reactivar copia automática</button><button class="ghost" data-act="pickBak">Cambiar ubicación</button>';
+  }else auto='<div class="note">Este teléfono no permite guardar la copia por sí solo. Pulsa «Guardar copia ahora» cada semana y elige Archivos, iCloud o un chat contigo mismo. La app te avisa si pasan más de 7 días.</div>';
+  return`<button class="ghost small" data-act="segBack">‹ Más</button>
+<h2>Copia de seguridad</h2><div class="card"><div class="note ${b.k==='bad'?'bad':''}">${esc(b.t)}</div>${auto}
+<button class="${can&&BK.handle?'ghost':'btn'}" data-act="expBak">Guardar copia ahora</button>
+<input type="file" id="bf" accept=".json,application/json" hidden><button class="ghost" data-act="impBak">Restaurar desde una copia</button>
+<div class="note">La copia contiene la clave del gimnasio. ${K?'Como activaste el PIN, la copia va cifrada.':'Activa el PIN para que vaya cifrada.'}</div></div>
+<h2>PIN de la app</h2><div class="card">${K?'<div class="okbar">PIN activado: los datos y las copias están cifrados</div>':'<div class="sub">Protege los datos si pierden o prestan el teléfono.</div>'}
+<label for="np1">${K?'Nuevo PIN':'PIN (6 o más dígitos)'}</label><input id="np1" type="password" inputmode="numeric" autocomplete="off">
+<label for="np2">Repite el PIN</label><input id="np2" type="password" inputmode="numeric" autocomplete="off">
+<div class="note">Si olvidas el PIN no hay forma de recuperar los datos. Con 4 dígitos sería fácil adivinarlo, por eso se piden 6 o más.</div>
+<button class="btn" data-act="setPin">${K?'Cambiar PIN':'Activar PIN'}</button>${K?'<button class="ghost" data-act="lockNow">Bloquear ahora</button><button class="ghost" data-act="rmPin">Quitar PIN</button>':''}</div>`}
 function socioView(){
   const cs=S.cards;
   let h='';
@@ -12721,7 +12774,7 @@ function manRes(q){q=q.toLowerCase();const el=$('#mres');if(!el)return;
 
 function readPlans(){document.querySelectorAll('.planRow').forEach(r=>{const p=planById(r.dataset.pid);if(p){p.name=r.querySelector('.pn').value.trim()||p.name;p.price=parseInt(r.querySelector('.pp').value,10)||0;p.days=Math.max(1,parseInt(r.querySelector('.pd').value,10)||30)}})}
 const actions={
-  tab(d){UI.tab=d.t;UI.mid=null;UI.q='';render()},
+  tab(d){UI.tab=d.t;UI.sub=null;UI.mid=null;UI.q='';render()},
   roleG(){root.innerHTML=roleForm('G')},roleP(){root.innerHTML=roleForm('P')},
   roleS(){S.mode='socio';save();render()},roleBack(){render()},
   mkGym(){const n=val('gn'),d=val('dn');if(!n){toast('Escribe el nombre del gimnasio');return}
@@ -12766,7 +12819,18 @@ const actions={
     users.forEach(m=>m.plan=rest[0].id);S.plans=rest;save();UI.flash='Plan eliminado';render()},
   addPlan(){S.plans.push({id:'p'+rid(4),name:'Nuevo plan',price:0,days:30});save();render()},
   copyGC(){copyText(gymCode())},
-  expBak(){const o=JSON.stringify(S);download('mygym-copia-'+dayNum()+'.json',o)},
+  async expBak(){const t=await serialize();const ok=await download('mygym-copia-'+dayNum()+'.json',t);if(ok){S.lastBak=Date.now();S.lastBakKind='manual';save(true);if(!locked&&S.mode)render()}},
+  seg(){UI.tab='mas';UI.sub='seg';render()},segBack(){UI.sub=null;render()},
+  async pickBak(){try{const h=await window.showSaveFilePicker({suggestedName:'mygym-copia.json',types:[{description:'Copia de MyGym',accept:{'application/json':['.json']}}]});
+    BK.handle=h;BK.perm='ok';try{await idbSet('bak',h)}catch(e){}const ok=await writeBak();UI.flash=ok?'Copia automática activada':'No se pudo escribir en ese lugar';render()}
+    catch(e){if(e&&e.name!=='AbortError')toast('No se pudo elegir el lugar')}},
+  async reBak(){try{const r=await BK.handle.requestPermission({mode:'readwrite'});if(r==='granted'){BK.perm='ok';const ok=await writeBak();UI.flash=ok?'Copia guardada':'No se pudo guardar';render()}else toast('Sin permiso')}catch(e){toast('No se pudo reactivar')}},
+  async setPin(){const a=val('np1'),b=val('np2');if(a.length<6){toast('Usa 6 o más dígitos');return}if(a!==b){toast('Los PIN no coinciden');return}
+    const salt=crypto.getRandomValues(new Uint8Array(16));K={key:await deriveKey(a,salt),salt};save();await persistQ;UI.flash='PIN activado';render()},
+  rmPin(){if(!confirm('¿Quitar el PIN? Los datos y las copias quedarán sin cifrar.'))return;K=null;save();UI.flash='PIN quitado';render()},
+  lockNow(){lockNow()},
+  async unlock(){const pin=val('pin');try{const r=await openEnv(ENV,pin);S=r.obj;K=r.key;locked=false;UI.tab='hoy';UI.sub=null;render();loadHandle()}catch(e){toast('PIN incorrecto')}},
+  async restoreEnc(){const pin=val('rpin');try{const r=await openEnv(UI.pend,pin);S=r.obj;K=r.key;UI.pend=null;save();await persistQ;UI.tab='hoy';UI.sub=null;UI.flash='Copia restaurada';render()}catch(e){toast('PIN incorrecto')}},
   impBak(){$('#bf').click()},
   actLic(){const t=val('lc'),p=parseSigned(t,'CG1L.',VENDOR_PK);
     if(!p||p[0]!=='L'){toast('Código no válido');return}if(p[1]!==normCode(S.dev.code)){toast('Ese código es de otro teléfono');return}if(p[2]<dayNum()){toast('Ese código ya venció');return}
@@ -12779,12 +12843,15 @@ const actions={
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;const f=actions[a.dataset.act];if(f)f(a.dataset,e)});
 document.addEventListener('input',e=>{if(e.target.id==='sq'){UI.q=e.target.value;$('#ml').innerHTML=membersList(UI.q.toLowerCase())}});
 document.addEventListener('change',e=>{
-  if(e.target.id==='bf'&&e.target.files[0]){const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||o.v!==1)throw 0;if(confirm('Esto reemplaza los datos de este teléfono por los de la copia. ¿Seguir?')){S=o;save();UI.tab='hoy';UI.flash='Copia restaurada';render()}}catch(x){toast('Esa copia no es válida')}};r.readAsText(e.target.files[0])}
+  if(e.target.id==='bf'&&e.target.files[0]){const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||(o.v!==1&&!o.enc))throw 0;if(confirm('Esto reemplaza los datos de este teléfono por los de la copia. ¿Seguir?')){if(o.enc){UI.pend=o;root.innerHTML=restoreView()}else{S=o;save();UI.tab='hoy';UI.sub=null;UI.flash='Copia restaurada';render()}}}catch(x){toast('Esa copia no es válida')}};r.readAsText(e.target.files[0])}
   if(e.target.id==='cm_'||e.target.id==='cp_'){const m=memberById(val('cm_')),p=planById(val('cp_'));if(e.target.id==='cm_'&&m){const pl=planById(m.plan);if(pl){$('#cp_').value=pl.id;$('#ca_').value=pl.price}}else if(p)$('#ca_').value=p.price}
 });
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='pin')actions.unlock();if(e.target.id==='rpin')actions.restoreEnc()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(K&&hiddenAt&&Date.now()-hiddenAt>120000)lockNow()});
 function after(){}
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-window.__cg={get S(){return S},render,actions,doorScan,licInfo,memberToken,importCard,UI,gymCode,dayNum};
+window.__cg={get S(){return S},get K(){return K},get locked(){return locked},BK,writeBak,serialize,lockNow,persist:()=>persistQ,render,actions,doorScan,licInfo,memberToken,importCard,UI,gymCode,dayNum};
+if(!locked)loadHandle();
 render();
 })();
 </script>
