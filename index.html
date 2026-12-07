@@ -96,6 +96,9 @@ nav.hid{transform:translateY(110%)}
 @media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;filter:none;transition:none}header,nav{transition:none}}
 
 .avg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.avb{padding:0;border:2px solid transparent;border-radius:16px;background:none;overflow:hidden;cursor:pointer;aspect-ratio:1}.avb img{width:100%;height:100%;display:block;border-radius:14px}.avb:active{transform:scale(.94)}
+
+.dayRow{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #ECE9E2}.dayRow input[type=time]{width:92px;padding:6px}.dchk{display:flex;align-items:center;gap:8px;margin:0;font-weight:600}.dchk input{width:20px;height:20px}
+.hrs{white-space:pre-line;font-size:14px;line-height:1.6}.evc.off{opacity:.55}.evh{display:flex;justify-content:space-between;align-items:center;gap:8px}
 </style>
 </head>
 <body>
@@ -12504,7 +12507,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v28';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v29';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -12607,9 +12610,13 @@ async function writeBak(){
     S.lastBak=Date.now();S.lastBakKind='auto';BK.perm='ok';BK.err='';save(true);refreshBakUI();return true
   }catch(e){BK.err=String((e&&e.name)||e);BK.perm='ask';refreshBakUI();return false}}
 function scheduleBackup(){if(!BK.handle||BK.perm!=='ok'||!S||!K||S.mode!=='gestor')return;clearTimeout(bakT);bakT=setTimeout(writeBak,4000)}
-const SCH=()=>{if(!S.sch)S.sch={o:'08:00',c:'20:00'};return S.sch};
+const DAYN=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'],DAYS3=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+const SCH=()=>{if(!S.sch)S.sch={o:'08:00',c:'20:00'};const sc=S.sch;if(!Array.isArray(sc.days)||sc.days.length!==7)sc.days=DAYN.map((_,i)=>({on:i<6,o:sc.o||'08:00',c:sc.c||'20:00'}));return sc};
+const todayIx=()=>(new Date().getDay()+6)%7;
+function hrsText(){const d=SCH().days,g=[];d.forEach((x,i)=>{const k=x.on?x.o+'–'+x.c:'cerrado',l=g[g.length-1];if(l&&l.k===k&&l.e===i-1)l.e=i;else g.push({k,s:i,e:i})});
+  return g.map(x=>(x.s===x.e?DAYN[x.s]:DAYS3[x.s]+' a '+DAYS3[x.e])+': '+x.k).join('\n')}
 const hm=t=>{const d=new Date(),a=String(t||'').split(':');d.setHours(+a[0]||0,+a[1]||0,0,0);return d.getTime()};
-function slots(){const sc=SCH(),o=hm(sc.o),c=hm(sc.c);return[{t:o+Math.max(0,c-o)/2,n:'a media jornada'},{t:c,n:'al cerrar'}]}
+function slots(){const sc=SCH(),td=sc.days[todayIx()],o=hm(td.on?td.o:sc.o),c=hm(td.on?td.c:sc.c);return[{t:o+Math.max(0,c-o)/2,n:'a media jornada'},{t:c,n:'al cerrar'}]}
 function dueSlot(){const n=Date.now(),lb=S.lastBak||0;let r=null;for(const x of slots())if(n>=x.t&&lb<x.t)r=x;return r}
 let notTimers=[];
 function armNotif(){notTimers.forEach(clearTimeout);notTimers=[];if(!S||S.mode!=='gestor'||!('Notification' in window)||Notification.permission!=='granted')return;
@@ -12643,16 +12650,38 @@ function logoSrc(b){if(!b)return'';if(lgC.has(b))return lgC.get(b);let r='';try{
   if(t.length===N*N/8){for(let i=0;i<N*N;i++){const on=(t.charCodeAt(i>>3)&(128>>(i&7)))?1:0,v=on?20:255,o=i*4;im.data[o]=im.data[o+1]=im.data[o+2]=v;im.data[o+3]=255}}
   else for(let i=0;i<N*N;i++){const k=(t.charCodeAt(12+(i>>2))>>((i&3)*2))&3,o=i*4;im.data[o]=t.charCodeAt(k*3);im.data[o+1]=t.charCodeAt(k*3+1);im.data[o+2]=t.charCodeAt(k*3+2);im.data[o+3]=255}
   x.putImageData(im,0,0);r=smoothUp(c,N,160)}catch(e){}lgC.set(b,r);return r}
-function infoToken(){const i=INF(),sc=SCH();return'CG1I.'+b64u(enc.encode(JSON.stringify(['i',S.gym.id,Math.floor(now()/60000),i.logo||'',sc.o+'–'+sc.c+(i.hrs?' · '+i.hrs:''),i.addr||'',i.soc||'',i.promo||'',S.plans.map(p=>[p.name,p.price,p.cur||'CUP',p.days])])))}
+function infoToken(){const i=INF();return'CG1I.'+b64u(enc.encode(JSON.stringify(['i',S.gym.id,Math.floor(now()/60000),i.logo||'',hrsText()+(i.hrs?'\n'+i.hrs:''),i.addr||'',i.soc||'',i.promo||'',S.plans.map(p=>[p.name,p.price,p.cur||'CUP',p.days])])))}
 function importInfo(text){const p=parsePayload(text,'CG1I.');if(!p||p[0]!=='i'||p.length<9){toast('Esa información no es válida');return false}
   const c=S.cards.find(x=>x.g===p[1]);if(!c){toast('Primero agrega tu tarjeta de ese gimnasio');return false}
   if(!c.info||p[2]>=c.info.ts)c.info={ts:p[2],logo:p[3],hrs:p[4],addr:p[5],soc:p[6],promo:p[7],plans:p[8]};UI.cardG=p[1];save();return true}
 function importAny(text){const tk=String(text).match(/CG1[A-Z]\.[A-Za-z0-9_.\-]+/g)||[];if(!tk.length){toast('Ese código no es válido');return false}
-  const ord={'CG1M.':0,'CG1I.':1,'CG1W.':2};tk.sort((a,b)=>(ord[a.slice(0,5)]??9)-(ord[b.slice(0,5)]??9));let ok=false;
-  for(const t of tk){const k=t.slice(0,5);if(k==='CG1M.'){if(importCard(t))ok=true}else if(k==='CG1I.'){if(importInfo(t))ok=true}else if(k==='CG1W.'){if(importWod(t))ok=true}}
+  const ord={'CG1M.':0,'CG1I.':1,'CG1V.':2,'CG1W.':3};tk.sort((a,b)=>(ord[a.slice(0,5)]??9)-(ord[b.slice(0,5)]??9));let ok=false;
+  for(const t of tk){const k=t.slice(0,5);if(k==='CG1M.'){if(importCard(t))ok=true}else if(k==='CG1I.'){if(importInfo(t))ok=true}else if(k==='CG1V.'){if(importEvents(t))ok=true}else if(k==='CG1W.'){if(importWod(t))ok=true}}
   if(ok){UI.flash='Guardado';render()}return ok}
 const updBtn=()=>`<div class="sub ctr">MyGym ${esc(APP_VER)}</div><button class="ghost" data-act="updApp">Buscar actualización (no borra tus datos)</button>`;
 function supportCard(){return DEV_CARD?`<h2>Apoya el desarrollo</h2><div class="card"><div class="sub">MyGym lo mantiene una sola persona. Si te sirve, puedes colaborar con una transferencia desde Transfermóvil, la cantidad que quieras.</div><div class="mono big2">${esc(DEV_CARD.replace(/(\d{4})(?=\d)/g,'$1 '))}</div>${DEV_NAME?`<div class="sub">A nombre de ${esc(DEV_NAME)}</div>`:''}<button class="btn" data-act="copyDev">Copiar número de tarjeta</button><div class="note">En Transfermóvil: Transferir › A tarjeta › pega el número. Gracias por apoyar.</div></div>`:''}
+const EVS=()=>S.events||(S.events=[]);
+const isoDay=n=>new Date(n*864e5).toISOString().slice(0,10),fromIso=v=>{const t=Date.parse(v+'T00:00:00Z');return isNaN(t)?0:Math.floor(t/864e5)};
+const evWhen=e=>{const t=dayNum(),a=e[2],b=e[3]||e[2],r=a===b?fmtDay(a):fmtDay(a)+' – '+fmtDay(b);return r+((e[4]||e[5])?' · '+(e[4]||'')+(e[5]?'–'+e[5]:''):'')};
+const evBadge=e=>{const t=dayNum(),a=e[2],b=e[3]||e[2];return t>=a&&t<=b?'Hoy':a===t+1?'Mañana':a>t&&a<=t+6?'En '+(a-t)+' días':''};
+function evToken(){const t=dayNum();let l=EVS().filter(e=>(e.d2||e.d)>=t).sort((a,b)=>a.d-b.d).slice(0,12).map(e=>[e.id,e.t,e.d,e.d2||0,e.s||'',e.e||'',e.p||'',e.x||'']);
+  const mk=()=>'CG1V.'+b64u(enc.encode(JSON.stringify(['v',S.gym.id,Math.floor(now()/60000),l])));let tk=mk();while(tk.length>2000&&l.length>1){l.pop();tk=mk()}return tk}
+function importEvents(text){const p=parsePayload(text,'CG1V.');if(!p||p[0]!=='v'||!Array.isArray(p[3])){toast('Esos eventos no son válidos');return false}
+  const c=S.cards.find(x=>x.g===p[1]);if(!c){toast('Primero agrega tu tarjeta de ese gimnasio');return false}
+  if(!c.evTs||p[2]>=c.evTs){c.evTs=p[2];c.evs=p[3]}UI.cardG=p[1];save();return true}
+function evHtml(c){const t=dayNum(),l=(c.evs||[]).filter(e=>(e[3]||e[2])>=t).sort((a,b)=>a[2]-b[2]);
+  return`<h2>Eventos</h2>${l.length?l.map(e=>`<div class="card evc"><div class="evh"><div class="nm big3">${esc(e[1])}</div>${evBadge(e)?`<span class="pill">${evBadge(e)}</span>`:''}</div><div class="sub">📅 ${esc(evWhen(e))}</div>${e[6]?`<div class="sub">📍 ${esc(e[6])}</div>`:''}${e[7]?`<div class="wod">${esc(e[7])}</div>`:''}</div>`).join(''):'<div class="empty">No hay eventos próximos. Cuando el gimnasio comparta el QR de eventos, aparecerán aquí.</div>'}`}
+function eventsView(){const t=dayNum(),l=EVS().slice().sort((a,b)=>a.d-b.d);
+  return`<div class="page"><button class="ghost" data-act="evtBack">← Volver</button><h2>Eventos del gimnasio</h2>
+<div class="card"><div class="sub">Crea los eventos, toca "Compartir eventos" y manda el QR al grupo. Al escanearlo, cada socio recibe la lista completa y se actualiza sola.</div>
+<label for="ev_t">Nombre del evento</label><input id="ev_t" maxlength="60" placeholder="Ej. Competencia de CrossFit">
+<div class="two2"><div><label for="ev_d">Fecha</label><input id="ev_d" type="date" value="${isoDay(t)}"></div><div><label for="ev_d2">Hasta (si dura varios días)</label><input id="ev_d2" type="date"></div></div>
+<div class="two2"><div><label for="ev_s">Hora de inicio</label><input id="ev_s" type="time"></div><div><label for="ev_e">Hora de fin</label><input id="ev_e" type="time"></div></div>
+<label for="ev_p">Lugar</label><input id="ev_p" maxlength="80" placeholder="Ej. En el gimnasio, o parque…">
+<label for="ev_x">Detalles</label><textarea id="ev_x" rows="3" maxlength="240" placeholder="Qué se hace, precio, qué llevar…"></textarea>
+<button class="btn" data-act="addEvt">Añadir evento</button></div>
+<h2>Eventos creados (${l.length})</h2>${l.length?l.map(e=>`<div class="card evc ${(e.d2||e.d)<t?'off':''}"><div class="evh"><div class="nm big3">${esc(e.t)}</div>${(e.d2||e.d)<t?'<span class="pill warn">Pasado</span>':''}</div><div class="sub">📅 ${esc(evWhen([0,0,e.d,e.d2||0,e.s||'',e.e||'']))}</div>${e.p?`<div class="sub">📍 ${esc(e.p)}</div>`:''}${e.x?`<div class="wod">${esc(e.x)}</div>`:''}<button class="ghost" data-act="delEvt" data-id="${esc(e.id)}">Eliminar</button></div>`).join(''):'<div class="empty">Todavía no hay eventos.</div>'}
+<button class="btn" data-act="evShare">Compartir eventos (QR)</button><div id="evout"></div></div>`}
 function wodOut(tx,d){const own=S.mode==='gestor';
   const tok='CG1W.'+b64u(enc.encode(JSON.stringify(['w',S.gym.id,own?'g':'t',own?'':normCode(S.dev.code),S.dev.name||'Entrenador',d,tx,Math.floor(now()/60000)])));
   S.wods=(S.wods||[]).filter(w=>!(w.sc===(own?'g':'t')&&w.d===d));S.wods.push({sc:own?'g':'t',d,tx,ts:now()});S.wods.sort((a,b)=>a.d-b.d);S.wods=S.wods.slice(-90);save(true);
@@ -12741,6 +12770,7 @@ ${TRS().length?TRS().map(row).join(''):'<div class="empty">Aún no hay entrenado
 function gestorBody(){
   if(UI.tab==='mas'&&UI.sub==='seg')return segView();
   if(UI.tab==='mas'&&UI.sub==='trn')return trainersView();
+  if(UI.tab==='mas'&&UI.sub==='evt')return eventsView();
   if(UI.tab==='socios'&&UI.mid)return memberView();
   if(UI.tab==='socios'&&UI.mid===0)return memberForm(null);
   return{hoy:hoyView,puerta:puertaView,socios:sociosView,caja:cajaView,mas:masView}[UI.tab]()}
@@ -12859,14 +12889,15 @@ function masView(){const l=licInfo();
   return`<h2>Código del gimnasio</h2><div class="card"><div class="sub">Para que un entrenador use el modo puerta: que escanee este QR o pegue el código.</div><div class="qr">${qrSvg(gymCode(),200)}</div><button class="ghost" data-act="copyGC">Copiar código</button></div>
 <h2>Resumen de un entrenador</h2><div class="card"><textarea id="si" rows="3" placeholder="Pega aquí el resumen (CG1R...)"></textarea><button class="btn" data-act="impSum">Importar entradas</button></div>
 <h2>Planes</h2><div class="card">${S.plans.map(p=>`<div class="planRow" data-pid="${p.id}"><input class="pn" value="${esc(p.name)}" aria-label="Nombre del plan"><input class="pp" type="number" inputmode="decimal" value="${p.price}" aria-label="Precio"><select class="pc" aria-label="Moneda">${CURS.map(c=>`<option ${(p.cur||'CUP')===c?'selected':''}>${c}</option>`).join('')}</select><input class="pd" type="number" inputmode="numeric" value="${p.days}" aria-label="Días"><button class="del" data-act="delPlan" data-id="${p.id}" aria-label="Eliminar plan ${esc(p.name)}">×</button></div>`).join('')}<div class="sub">Nombre · precio · moneda · días de duración</div><button class="btn" data-act="savePlans">Guardar planes</button><button class="ghost" data-act="addPlan">Agregar plan</button></div>
+<h2>Eventos</h2><button class="ghost" data-act="evt">Crear y compartir eventos (${EVS().filter(e=>(e.d2||e.d)>=dayNum()).length} próximos)</button>
 <h2>Entrenadores</h2><button class="ghost" data-act="trn">Gestionar entrenadores (${actT().length})</button>
-<h2>Horario y avisos</h2><div class="card"><div class="two2"><div><label for="so">Abre a las</label><input id="so" type="time" value="${SCH().o}"></div><div><label for="sc">Cierra a las</label><input id="sc" type="time" value="${SCH().c}"></div></div>
+<h2>Horario y avisos</h2><div class="card"><div class="sub">Marca los días que abre el gimnasio y el horario de cada día. Los socios lo ven en su app.</div><div id="schDays">${SCH().days.map((x,i)=>`<div class="dayRow" data-i="${i}"><label class="dchk"><input type="checkbox" class="dOn" ${x.on?'checked':''}> ${DAYN[i]}</label><input type="time" class="dO" value="${x.o}" aria-label="Abre ${DAYN[i]}"><span>a</span><input type="time" class="dC" value="${x.c}" aria-label="Cierra ${DAYN[i]}"></div>`).join('')}</div>
 <div class="sub">Te avisamos para guardar la copia a media jornada y al cerrar.</div>
 <button class="btn" data-act="saveSch">Guardar horario</button><button class="ghost" data-act="notifOn">Activar avisos en este teléfono</button><button class="ghost" data-act="icsCal">Añadir recordatorios al calendario</button></div>
 <h2>Información del gimnasio</h2><div class="card"><div class="sub">Esto lo ven tus socios en su app. Se actualiza cuando les mandas la tarjeta renovada o la información.</div>
 ${INF().logo?`<img class="lg big" alt="" src="${logoSrc(INF().logo)}">`:'<div class="sub">Sin logo todavía.</div>'}
 <input type="file" id="lgf" accept="image/*" hidden><button class="ghost" data-act="pickLogo">${INF().logo?'Cambiar logo':'Subir logo'}</button>${INF().logo?'<button class="ghost" data-act="noLogo">Quitar logo</button>':''}
-<label for="gi_h">Horario (texto extra, ej. Lunes a sábado)</label><input id="gi_h" maxlength="60" value="${esc(INF().hrs||'')}">
+<label for="gi_h">Nota del horario (opcional, ej. Feriados cerrado)</label><input id="gi_h" maxlength="60" value="${esc(INF().hrs||'')}">
 <label for="gi_a">Dirección</label><input id="gi_a" maxlength="120" value="${esc(INF().addr||'')}">
 <label for="gi_s">Redes sociales</label><input id="gi_s" maxlength="160" placeholder="Instagram, Facebook, WhatsApp…" value="${esc(INF().soc||'')}">
 <label for="gi_p">Promociones</label><textarea id="gi_p" data-grow="1" rows="3" maxlength="400">${esc(INF().promo||'')}</textarea>
@@ -12909,6 +12940,9 @@ function segView(){
 <label for="np2">Repite el PIN</label><input id="np2" type="password" inputmode="numeric" autocomplete="off">
 <div class="note">Si olvidas el PIN no hay forma de recuperar los datos. Con 4 dígitos sería fácil adivinarlo, por eso se piden 6 o más.</div>
 <button class="btn" data-act="setPin">${K?'Cambiar PIN':'Activar PIN'}</button>${K?'<button class="ghost" data-act="lockNow">Bloquear ahora</button>':''}</div>`}
+async function shareQrImg(tok,name){if(!tok)return;try{const b=await qrPng(tok),f=new File([b],name,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name})}catch(e){}return}
+  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}catch(e){toast('No se pudo crear la imagen')}}
 function qrPng(text){return new Promise((ok,no)=>{const q=qrcode(0,'L');q.addData(text);q.make();const n=q.getModuleCount(),m=10,pad=4*m,size=n*m+pad*2,c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,size,size);x.fillStyle='#000';
   for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect(pad+k*m,pad+r*m,m,m);c.toBlob(b=>b?ok(b):no(),'image/png')})}
 function readQrFile(file){return new Promise(ok=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const sc=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
@@ -12921,7 +12955,7 @@ function wodHistHtml(c){const w=(c.wods||[]).slice().sort((a,b)=>b.d-a.d||a.s.lo
   return`<h2>Historial de WOD</h2><div class="sub">Toca una fecha para ver ese WOD si faltaste.</div><div class="list">${w.slice(0,40).map(x=>`<details class="row hist"><summary><b>${x.d===dayNum()?'Hoy':fmtDay(x.d)}</b> · ${x.s==='g'?esc(c.gn):esc(x.a||'Entrenador')}</summary><div class="wod">${esc(x.tx)}</div></details>`).join('')}</div>`}
 function infoHtml(c){const i=c.info;if(!i)return`<h2>Mi gimnasio</h2><div class="empty">Aún no tienes la información del gimnasio. Pídesela al gimnasio y pégala aquí.</div>`;
   const pl=(i.plans||[]).map(x=>`<div class="row"><div class="grow nm">${esc(x[0])}</div><div class="sub">${money(x[1])} ${esc(x[2])} · ${x[3]} días</div></div>`).join('');
-  return`<h2>Mi gimnasio</h2><div class="card"><div class="infoHead">${i.logo?`<img class="lg" alt="" src="${logoSrc(i.logo)}">`:''}<div><div class="nm big3">${esc(c.gn)}</div><div class="sub">${esc(i.hrs||'')}</div></div></div>
+  return`<h2>Mi gimnasio</h2><div class="card"><div class="infoHead">${i.logo?`<img class="lg" alt="" src="${logoSrc(i.logo)}">`:''}<div><div class="nm big3">${esc(c.gn)}</div></div></div><div class="nm">Horario</div><div class="hrs">${esc(i.hrs||'')}</div>
 ${i.addr?`<div class="sub">📍 ${esc(i.addr)}</div>`:''}${i.soc?`<div class="sub">🔗 ${esc(i.soc)}</div>`:''}${i.promo?`<div class="nm">Promociones</div><div class="wod">${esc(i.promo)}</div>`:''}
 <div class="sub">Actualizado el ${fmtDay(dayNum(i.ts*60000))}</div></div>${pl?`<h2>Precios</h2><div class="list">${pl}</div>`:''}`}
 function socioView(){
@@ -12931,6 +12965,7 @@ function socioView(){
     const c=cs.find(x=>x.g===UI.cardG)||cs[0],t=dayNum(),ok=c.exp>=t;
     h+=(UI.warn?`<div class="warnBox"><b>⚠️ Atención</b><div>${esc(UI.warn)}</div><button class="ghost" data-act="okWarn">Entendido</button></div>`:'')+`<div class="chips">${cs.map(x=>`<button class="${x.g===c.g?'on':''}" data-act="pickCard" data-g="${esc(x.g)}">${esc(x.gn)}</button>`).join('')}</div>
 ${wodHtml(c)}
+${evHtml(c)}
 <div class="card ctr">${c.ph?`<img class="ph big" alt="" src="${phSrc(c.ph)}">`:''}<div class="qr">${qrSvg(c.tok,250)}</div><div class="nm big3">${esc(c.n)}</div>
 <span class="chip ${ok?(c.exp-t<=7?'warn':'ok'):'bad'}">${ok?'Al día hasta '+fmtDay(c.exp):(c.exp?'Vencida el '+fmtDay(c.exp):'Sin pago')}</span><div class="sub">${esc(c.plan)} · Muéstralo en la puerta. Funciona sin conexión.</div></div>
 <div class="two"><div class="card"><div class="sub">Entradas (30 días)</div><div class="num">${c.att}</div></div><div class="card"><div class="sub">Último pago</div><div class="nm">${c.rc.length?money(c.rc[c.rc.length-1][0])+' · '+fmtDay(c.rc[c.rc.length-1][1]):'—'}</div></div></div>
@@ -13046,6 +13081,15 @@ const actions={
   mkWod(){const tx=val('wt');if(!tx){toast('Escribe el WOD');return}wodOut(tx,dayNum())},
   wodResend(d){const w=(S.wods||[]).filter(x=>x.sc===(S.mode==='gestor'?'g':'t'))[+d.i];if(w)wodOut(w.tx,w.d)},
   wodReuse(d){const w=(S.wods||[]).filter(x=>x.sc===(S.mode==='gestor'?'g':'t'))[+d.i],e=$('#wt');if(w&&e){e.value=w.tx;growEl(e);e.focus();toast('Listo: edítalo y crea el código de hoy')}},
+  evt(){UI.sub='evt';render()},evtBack(){UI.sub=null;render()},
+  addEvt(){const t=val('ev_t').trim(),d=fromIso(val('ev_d'));if(!t||!d){toast('Pon el nombre y la fecha');return}let d2=fromIso(val('ev_d2'));if(d2<=d)d2=0;
+    EVS().push({id:rid(4),t,d,d2,s:val('ev_s'),e:val('ev_e'),p:val('ev_p').trim(),x:val('ev_x').trim()});S.events=EVS().filter(e=>(e.d2||e.d)>=dayNum()-30);save(true);UI.flash='Evento añadido';render()},
+  delEvt(d){S.events=EVS().filter(e=>e.id!==d.id);save(true);render()},
+  evShare(){const tok=evToken(),n=EVS().filter(e=>(e.d2||e.d)>=dayNum()).length;if(!n){toast('No hay eventos próximos para compartir');return}
+    const msg='Eventos de '+S.gym.name+':\n'+EVS().filter(e=>(e.d2||e.d)>=dayNum()).sort((a,b)=>a.d-b.d).map(e=>'• '+e.t+' — '+evWhen([0,0,e.d,e.d2||0,e.s||'',e.e||''])+(e.p?' ('+e.p+')':'')).join('\n')+'\n\nPara verlos en MyGym, escanea el QR o pega este código en Soy socio:\n'+tok;
+    UI.evTok=tok;const o=$('#evout');if(o){o.innerHTML=`<div class="qr">${tok.length<2300?qrSvg(tok,240):''}</div><div class="sub">Los socios lo escanean y su sección Eventos se actualiza sola. Si cambias algo, comparte un QR nuevo.</div><button class="btn" data-act="shareEvQr">Compartir QR como imagen</button><textarea rows="3" readonly id="evcode">${esc(tok)}</textarea><a class="btn as" target="_blank" rel="noopener" href="${wa('',msg)}">Enviar por WhatsApp</a><button class="ghost" data-act="copyEv">Copiar código</button>`;o.scrollIntoView&&o.scrollIntoView({block:'nearest'})}},
+  copyEv(){copyText(val('evcode'))},
+  shareEvQr(){shareQrImg(UI.evTok,'eventos-mygym.png')},shareWodQr(){shareQrImg(UI.wodTok,'wod-mygym.png')},
   copyWod(){copyText(val('wcode'))},
   copyDev(){copyText(DEV_CARD)},
   copyTok(d){copyText(memberToken(memberById(d.id))+'\n'+infoToken())},
@@ -13059,7 +13103,7 @@ const actions={
     S.pay.push(rec);save();
     UI.tab='socios';UI.mid=m.id;UI.flash='Cobro registrado. Envía la tarjeta renovada al socio.';render()},
   saveCur(){const c=CR();c.r.USD=parseFloat(val('rU'))||0;c.r.EUR=parseFloat(val('rE'))||0;c.dest.CUP=val('dC');c.dest.USD=val('dU');c.dest.EUR=val('dE');c.tok=val('tk');const au=$('#au');if(au)c.auto=au.checked;save();UI.flash='Monedas guardadas';render()},
-  saveSch(){S.sch={o:val('so')||'08:00',c:val('sc')||'20:00'};save();armNotif();UI.flash='Horario guardado';render()},
+  saveSch(){const days=[...document.querySelectorAll('#schDays .dayRow')].map(r=>({on:r.querySelector('.dOn').checked,o:r.querySelector('.dO').value||'08:00',c:r.querySelector('.dC').value||'20:00'}));const f=days.find(x=>x.on)||days[0];S.sch={o:f.o,c:f.c,days};save();armNotif();UI.flash='Horario guardado';render()},
   async notifOn(){if(!('Notification' in window)){toast('Este teléfono no permite avisos aquí. Usa el calendario.');return}
     const r=await Notification.requestPermission();if(r==='granted'){armNotif();toast('Avisos activados mientras la app esté abierta')}else toast('No se dieron permisos. Usa el calendario.')},
   async icsCal(){await download('mygym-recordatorios.ics',icsText(),'text/calendar')},
