@@ -66,6 +66,9 @@ nav button.on{color:#17653F;font-weight:600}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink,#15171C)}.chk input{width:auto}
 
 .ov{position:fixed;inset:0;background:rgba(21,23,28,.55);display:flex;align-items:flex-end;justify-content:center;z-index:50}.ovc{background:#fff;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:20px 18px 28px;max-height:90vh;overflow:auto}.ovc h2{margin-top:0}
+
+.ph{width:56px;height:56px;border-radius:12px;object-fit:cover;background:#E7E4DC}.ph.big{width:120px;height:120px;border-radius:16px;image-rendering:auto;display:block;margin:6px auto}.photoRow{display:flex;gap:12px;align-items:center}.photoRow>div{flex:1}
+.ph{image-rendering:auto}
 </style>
 </head>
 <body>
@@ -12547,7 +12550,7 @@ function attMonth(id){const t=now()-30*864e5;return S.att.filter(a=>a.m===id&&a.
 function phoneFull(p){p=String(p||'').replace(/\D/g,'');if(p.length===8)p='53'+p;return p}
 const wa=(phone,text)=>{const p=phoneFull(phone);return'https://wa.me/'+(p?p:'')+'?text='+encodeURIComponent(text)};
 function memberToken(m){const plan=(planById(m.plan)||{}).name||'';const lp=lastPay(m.id);
-  return signTok('CG1M.',['m',S.gym.id,S.gym.name,m.id,m.name,plan,m.exp,lp?lp.amt:0,lp?dayNum(lp.ts):0,attMonth(m.id),Math.floor(now()/60000)],S.gym.sk)}
+  return signTok('CG1M.',['m',S.gym.id,S.gym.name,m.id,m.name,plan,m.exp,lp?lp.amt:0,lp?dayNum(lp.ts):0,attMonth(m.id),Math.floor(now()/60000),m.ph||''],S.gym.sk)}
 const gymCode=()=>'CG1G.'+b64u(enc.encode(JSON.stringify([S.gym.name,S.gym.pk])));
 
 /* ---------- utilidades UI ---------- */
@@ -12722,6 +12725,7 @@ function membersList(q){const l=S.members.filter(m=>m.name.toLowerCase().include
   return l.length?l.map(m=>`<button class="row btnrow" data-act="openM" data-id="${m.id}"><div class="grow"><div class="nm">${esc(m.name)}</div><div class="s">${esc((planById(m.plan)||{}).name||'Sin plan')}</div></div>${chip(m)}</button>`).join(''):'<div class="empty">No hay socios todavía.</div>'}
 function memberForm(m){return`<h2>${m?'Editar socio':'Nuevo socio'}</h2>
 <label for="mn">Nombre</label><input id="mn" value="${esc(m?m.name:'')}" autocomplete="off">
+<label>Foto del socio (opcional)</label><div class="photoRow"><img id="phv" class="ph" alt="" ${UI.ph||(m&&m.ph)?`src="${phSrc(UI.ph||(m&&m.ph))}"`:'hidden'}><div><input type="file" id="mf" accept="image/*" capture="user" hidden><button type="button" class="ghost" data-act="pickPhoto">Tomar o elegir foto</button><button type="button" class="ghost" data-act="noPhoto">Quitar foto</button></div></div>
 <label for="mp">Teléfono (WhatsApp)</label><input id="mp" type="tel" value="${esc(m?m.phone:'')}" autocomplete="off">
 <label for="mpl">Plan</label><select id="mpl">${S.plans.map(p=>`<option value="${p.id}" ${m&&m.plan===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
 <button class="btn" data-act="saveM" data-id="${m?m.id:''}">Guardar</button><button class="ghost" data-act="backM" data-id="${m?m.id:''}">Cancelar</button>`}
@@ -12796,7 +12800,7 @@ function socioView(){
   if(cs.length){
     const c=cs.find(x=>x.g===UI.cardG)||cs[0],t=dayNum(),ok=c.exp>=t;
     h+=`<div class="chips">${cs.map(x=>`<button class="${x.g===c.g?'on':''}" data-act="pickCard" data-g="${esc(x.g)}">${esc(x.gn)}</button>`).join('')}</div>
-<div class="card ctr"><div class="qr">${qrSvg(c.tok,250)}</div><div class="nm big3">${esc(c.n)}</div>
+<div class="card ctr">${c.ph?`<img class="ph big" alt="" src="${phSrc(c.ph)}">`:''}<div class="qr">${qrSvg(c.tok,250)}</div><div class="nm big3">${esc(c.n)}</div>
 <span class="chip ${ok?(c.exp-t<=7?'warn':'ok'):'bad'}">${ok?'Al día hasta '+fmtDay(c.exp):(c.exp?'Vencida el '+fmtDay(c.exp):'Sin pago')}</span><div class="sub">${esc(c.plan)} · Muéstralo en la puerta. Funciona sin conexión.</div></div>
 <div class="two"><div class="card"><div class="sub">Entradas (30 días)</div><div class="num">${c.att}</div></div><div class="card"><div class="sub">Último pago</div><div class="nm">${c.rc.length?money(c.rc[c.rc.length-1][0])+' · '+fmtDay(c.rc[c.rc.length-1][1]):'—'}</div></div></div>
 <div class="sub">Información actualizada por tu gimnasio el ${fmtDay(dayNum(c.upd*60000))}. Para ver pagos nuevos, importa la tarjeta renovada que te envíe el gimnasio.</div>
@@ -12814,7 +12818,7 @@ function importCard(text){
   if(c&&c.m!==p[3]){toast('Esta tarjeta es de '+p[4]+', no tuya. Tu tarjeta de '+c.gn+' es la de '+c.n+'. Si te equivocaste antes, bórrala e importa la correcta.');return false}
   if(!c&&!confirm('Esta tarjeta es de '+p[4]+' ('+p[2]+'). ¿Eres tú?')){toast('Tarjeta no guardada. Pídele al gimnasio la tuya.');return false}
   if(!c){c={g:key,gn:p[2],m:p[3],n:p[4],plan:p[5],exp:0,att:0,rc:[],upd:0,tok:''};S.cards.push(c)}
-  if(p[10]>=c.upd){c.gn=p[2];c.n=p[4];c.plan=p[5];c.exp=p[6];c.att=p[9];c.upd=p[10];c.tok=String(text).trim().replace(/\s+/g,'')}
+  if(p[10]>=c.upd){c.gn=p[2];c.n=p[4];c.plan=p[5];c.exp=p[6];c.att=p[9];c.upd=p[10];c.ph=p[11]||'';c.tok=String(text).trim().replace(/\s+/g,'')}
   if(p[7]>0&&!c.rc.some(r=>r[0]===p[7]&&r[1]===p[8]))c.rc.push([p[7],p[8]]);
   c.rc.sort((a,b)=>a[1]-b[1]);UI.cardG=key;save();return true}
 let lastScan={t:'',ts:0};
@@ -12828,9 +12832,9 @@ function doorScan(text){
   if(!p||p[0]!=='m'||p[1]!==S.gym.id){doorResult('<div class="rt">Tarjeta no válida</div><div class="sub">Es falsa o de otro gimnasio.</div>','bad');return}
   const t=dayNum(),exp=p[6],mid=p[3],name=p[4];
   if(exp>=t){const dup=recordAtt(mid,name,false);
-    doorResult(`<div class="rt">Al día</div><div class="nm big3">${esc(name)}</div><div class="sub">${esc(p[5])} · vence ${fmtDay(exp)} (${exp-t} días)</div>${dup?`<div class="sub">Ya registrada a las ${fmtTime(dup.ts)}</div>`:'<div class="sub">Entrada registrada a las '+fmtTime(now())+'</div>'}`,'ok');
+    doorResult(`<div class="rt">Al día</div>${p[11]?`<img class="ph big" alt="" src="${phSrc(p[11])}">`:''}<div class="nm big3">${esc(name)}</div><div class="sub">${esc(p[5])} · vence ${fmtDay(exp)} (${exp-t} días)</div>${dup?`<div class="sub">Ya registrada a las ${fmtTime(dup.ts)}</div>`:'<div class="sub">Entrada registrada a las '+fmtTime(now())+'</div>'}`,'ok');
   }else{
-    doorResult(`<div class="rt">${exp?'Vencida hace '+(t-exp)+' días':'Sin pago'}</div><div class="nm big3">${esc(name)}</div><div class="sub">${esc(p[5])}</div><button class="btn" data-act="letIn" data-mid="${esc(mid)}" data-n="${esc(name)}">Dejar entrar y registrar</button>${S.mode==='gestor'&&memberById(mid)?`<button class="ghost" data-act="payFor" data-id="${esc(mid)}">Cobrar ahora</button>`:''}`,'bad')}}
+    doorResult(`<div class="rt">${exp?'Vencida hace '+(t-exp)+' días':'Sin pago'}</div>${p[11]?`<img class="ph big" alt="" src="${phSrc(p[11])}">`:''}<div class="nm big3">${esc(name)}</div><div class="sub">${esc(p[5])}</div><button class="btn" data-act="letIn" data-mid="${esc(mid)}" data-n="${esc(name)}">Dejar entrar y registrar</button>${S.mode==='gestor'&&memberById(mid)?`<button class="ghost" data-act="payFor" data-id="${esc(mid)}">Cobrar ahora</button>`:''}`,'bad')}}
 function manualHtml(){
   if(S.mode==='gestor')return`<div class="card"><input id="mq" placeholder="Buscar socio" autocomplete="off"><div class="list" id="mres"></div></div>`;
   return`<div class="card"><input id="mq" placeholder="Nombre del socio" autocomplete="off"><button class="btn" data-act="manPuerta">Registrar entrada manual</button></div>`}
@@ -12863,15 +12867,16 @@ const actions={
   sumSent(){S.att.forEach(a=>a.s=1);save();UI.flash='Marcado como enviado';render()},
   impSum(){const p=parsePayload(val('si'),'CG1R.');if(!p||p.g!==S.gym.id||!Array.isArray(p.a)){toast('Resumen no válido para este gimnasio');return}
     let n=0;p.a.forEach(r=>{if(!S.att.some(x=>x.id===r[0])){S.att.push({id:r[0],m:r[1],n:r[2],ts:parseInt(r[3],36),by:p.d,man:r[4],s:1});n++}});save();UI.flash=n+' entradas nuevas importadas';render()},
-  newM(){if(!S.plans.length){toast('Crea un plan en Más');return}UI.mid=0;render()},
-  openM(d){UI.mid=d.id;render()},backM(d){UI.mid=d.id||null;render()},editM(d){root.innerHTML=shell(memberForm(memberById(d.id)),gestorTabs())},
+  newM(){if(!S.plans.length){toast('Crea un plan en Más');return}UI.ph=null;UI.mid=0;render()},
+  openM(d){UI.mid=d.id;render()},backM(d){UI.ph=null;UI.mid=d.id||null;render()},editM(d){UI.ph=null;root.innerHTML=shell(memberForm(memberById(d.id)),gestorTabs())},
   saveM(d){const n=val('mn');if(!n){toast('Escribe el nombre');return}
-    if(d.id){const m=memberById(d.id);m.name=n;m.phone=val('mp');m.plan=val('mpl');UI.mid=m.id}
-    else{const m={id:rid(6),name:n,phone:val('mp'),plan:val('mpl'),exp:0,created:now()};S.members.push(m);UI.mid=m.id}
-    save();UI.flash='Socio guardado';render()},
+    if(d.id){const m=memberById(d.id);m.name=n;m.phone=val('mp');m.plan=val('mpl');if(UI.ph!==undefined&&UI.ph!==null)m.ph=UI.ph;UI.mid=m.id}
+    else{const m={id:rid(6),name:n,phone:val('mp'),plan:val('mpl'),exp:0,created:now(),ph:UI.ph||''};S.members.push(m);UI.mid=m.id}
+    UI.ph=null;save();UI.flash='Socio guardado';render()},
   sendAll(){UI.sq=S.members.slice().sort((a,b)=>a.name.localeCompare(b.name,'es')).map(m=>m.id);if(!UI.sq.length){toast('No hay socios');UI.sq=null;return}render()},
   sendOne(){const m=memberById(UI.sq[0]);if(!m)return;window.open(wa('','Tarjeta MyGym de '+m.name+':\n\n'+memberToken(m)),'_blank');UI.sq.shift();if(!UI.sq.length)UI.sq=null;render()},
   skipOne(){UI.sq.shift();if(!UI.sq.length)UI.sq=null;render()},stopSend(){UI.sq=null;render()},
+  pickPhoto(){$('#mf').click()},noPhoto(){UI.ph='';const i=$('#phv');if(i)i.hidden=true},
   copyTok(d){copyText(memberToken(memberById(d.id)))},
   payFor(d){UI.tab='caja';UI.mid=d.id;render()},
   meth(d){$('#me').classList.toggle('on',d.m==='e');$('#mt').classList.toggle('on',d.m==='t');calcPay()},
@@ -12933,7 +12938,14 @@ function calcPay(){const e=$('#ceq');if(!e)return;const c=val('cc_')||'CUP',pl=p
   if(pl&&document.activeElement!==$('#ca_')&&e.dataset.c!==c+pl.id){$('#ca_').value=quote(pl,c);}e.dataset.c=c+(pl?pl.id:'');
   const o=parseFloat(val('ca_'))||0;e.textContent=c==='CUP'?'':'Equivale a '+money(Math.round(toCUP(o,c)))+' CUP (tasa '+money(rateOf(c))+')';
   const d=$('#cdest'),tr=!$('#me').classList.contains('on');d.textContent=tr&&CR().dest[c]?'Transferir a: '+CR().dest[c]:''}
-document.addEventListener('change',e=>{
+function pixEnc(im,sx,sy,sw,sh){const N=32,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');x.drawImage(im,sx,sy,sw,sh,0,0,N,N);
+  const d=x.getImageData(0,0,N,N).data,g=[];let lo=255,hi=0;for(let i=0;i<N*N;i++){const v=.3*d[i*4]+.59*d[i*4+1]+.11*d[i*4+2];g.push(v);if(v<lo)lo=v;if(v>hi)hi=v}
+  const by=new Uint8Array(N*N/2),k=hi>lo?15/(hi-lo):0;for(let i=0;i<N*N;i+=2)by[i/2]=(Math.round((g[i]-lo)*k)<<4)|Math.round((g[i+1]-lo)*k);
+  let t='';for(const v of by)t+=String.fromCharCode(v);return btoa(t)}
+function phSrc(b){try{const t=atob(b),N=32,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N);
+  for(let i=0;i<N*N/2;i++){const v=t.charCodeAt(i);for(let j=0;j<2;j++){const n=(j?v&15:v>>4)*17,o=(i*2+j)*4;im.data[o]=im.data[o+1]=im.data[o+2]=n;im.data[o+3]=255}}x.putImageData(im,0,0);return c.toDataURL()}catch(e){return''}}
+function shrinkPhoto(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const m=Math.min(im.width,im.height);const r=pixEnc(im,(im.width-m)/2,(im.height-m)/2,m,m);URL.revokeObjectURL(u);ok(r)};im.onerror=()=>no();im.src=u})}
+document.addEventListener('change',e=>{if(e.target.id==='mf'&&e.target.files[0]){shrinkPhoto(e.target.files[0]).then(b=>{UI.ph=b;const i=$('#phv');i.src=phSrc(b);i.hidden=false}).catch(()=>toast('No se pudo leer la foto'))}
   if(e.target.id==='bf'&&e.target.files[0]){const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||(o.v!==1&&!o.enc))throw 0;if(confirm('Esto reemplaza los datos de este teléfono por los de la copia. ¿Seguir?')){if(o.enc){UI.pend=o;root.innerHTML=restoreView()}else{S=o;save();UI.tab='hoy';UI.sub=null;UI.flash='Copia restaurada';render()}}}catch(x){toast('Esa copia no es válida')}};r.readAsText(e.target.files[0])}
   if(e.target.id==='cc_'||e.target.id==='cp_'||e.target.id==='cm_')setTimeout(calcPay,0);
   if(e.target.id==='cm_'||e.target.id==='cp_'){const m=memberById(val('cm_')),p=planById(val('cp_'));if(e.target.id==='cm_'&&m){const pl=planById(m.plan);if(pl){$('#cp_').value=pl.id;$('#ca_').value=quote(pl,val('cc_')||'CUP')}}else if(p)$('#ca_').value=quote(p,val('cc_')||'CUP');calcPay()}
@@ -12943,7 +12955,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S&&S.mode==='gestor'&&!locked&&UI.tab==='hoy'&&!UI.sub&&dueSlot())render();if(document.hidden)hiddenAt=Date.now();else if(K&&hiddenAt&&Date.now()-hiddenAt>120000)lockNow()});
 function after(){}
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-window.__cg={applyRate,get S(){return S},get K(){return K},get locked(){return locked},BK,writeBak,serialize,lockNow,persist:()=>persistQ,render,actions,doorScan,licInfo,memberToken,importCard,UI,gymCode,dayNum};
+window.__cg={pixEnc,phSrc,applyRate,get S(){return S},get K(){return K},get locked(){return locked},BK,writeBak,serialize,lockNow,persist:()=>persistQ,render,actions,doorScan,licInfo,memberToken,importCard,UI,gymCode,dayNum};
 if(!locked)loadHandle();
 render();
 })();
