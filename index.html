@@ -69,6 +69,7 @@ nav button.on{color:#17653F;font-weight:600}
 
 .ph{width:56px;height:56px;border-radius:12px;object-fit:cover;background:#E7E4DC}.ph.big{width:120px;height:120px;border-radius:16px;image-rendering:auto;display:block;margin:6px auto}.photoRow{display:flex;gap:12px;align-items:center}.photoRow>div{flex:1}
 .ph{image-rendering:auto}
+.ph.sm{width:40px;height:40px;border-radius:10px;margin-right:10px;flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -12726,7 +12727,7 @@ function sendView(){const l=UI.sq,m=memberById(l[0]);if(!m){UI.sq=null;return so
 function sociosView(){if(UI.sq&&UI.sq.length)return sendView();const q=UI.q.toLowerCase();
   return`<button class="ghost" data-act="sendAll">Enviar todas las tarjetas, una por mensaje</button><input id="sq" placeholder="Buscar socio" value="${esc(UI.q)}" autocomplete="off"><button class="btn" data-act="newM">Nuevo socio</button><div class="list" id="ml">${membersList(q)}</div>`}
 function membersList(q){const l=S.members.filter(m=>m.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name,'es'));
-  return l.length?l.map(m=>`<button class="row btnrow" data-act="openM" data-id="${m.id}"><div class="grow"><div class="nm">${esc(m.name)}</div><div class="s">${esc((planById(m.plan)||{}).name||'Sin plan')}</div></div>${chip(m)}</button>`).join(''):'<div class="empty">No hay socios todavía.</div>'}
+  return l.length?l.map(m=>`<button class="row btnrow" data-act="openM" data-id="${m.id}">${m.ph?`<img class="ph sm" alt="" src="${phSrc(m.ph)}">`:''}<div class="grow"><div class="nm">${esc(m.name)}</div><div class="s">${esc((planById(m.plan)||{}).name||'Sin plan')}</div></div>${chip(m)}</button>`).join(''):'<div class="empty">No hay socios todavía.</div>'}
 function memberForm(m){return`<h2>${m?'Editar socio':'Nuevo socio'}</h2>
 <label for="mn">Nombre</label><input id="mn" value="${esc(m?m.name:'')}" autocomplete="off">
 <label>Foto del socio (opcional)</label><div class="photoRow"><img id="phv" class="ph" alt="" ${UI.ph||(m&&m.ph)?`src="${phSrc(UI.ph||(m&&m.ph))}"`:'hidden'}><div><input type="file" id="mf" accept="image/*" capture="user" hidden><button type="button" class="ghost" data-act="pickPhoto">Tomar o elegir foto</button><button type="button" class="ghost" data-act="noPhoto">Quitar foto</button></div></div>
@@ -12759,6 +12760,7 @@ function cajaView(){const t=dayNum(),pays=S.pay.filter(p=>dayNum(p.ts)===t).sort
 
 function masView(){const l=licInfo();
   return`<h2>Código del gimnasio</h2><div class="card"><div class="sub">Para que un entrenador use el modo puerta: que escanee este QR o pegue el código.</div><div class="qr">${qrSvg(gymCode(),200)}</div><button class="ghost" data-act="copyGC">Copiar código</button></div>
+<h2>Foto enviada por un socio</h2><div class="card">${UI.phPend&&memberById(UI.phPend.m)?`<div class="nm">${esc(memberById(UI.phPend.m).name)}</div><img class="ph big" alt="" src="${phSrc(UI.phPend.ph)}"><button class="btn" data-act="okPhoto">Aceptar foto</button><button class="ghost" data-act="noPhotoPend">Rechazar</button>`:`<textarea id="pt" rows="2" placeholder="Pega aquí el código de la foto (CG1P...)"></textarea><button class="btn" data-act="impPhoto">Ver foto</button>`}</div>
 <h2>Resumen de un entrenador</h2><div class="card"><textarea id="si" rows="3" placeholder="Pega aquí el resumen (CG1R...)"></textarea><button class="btn" data-act="impSum">Importar entradas</button></div>
 <h2>Planes</h2><div class="card">${S.plans.map(p=>`<div class="planRow" data-pid="${p.id}"><input class="pn" value="${esc(p.name)}" aria-label="Nombre del plan"><input class="pp" type="number" inputmode="decimal" value="${p.price}" aria-label="Precio"><select class="pc" aria-label="Moneda">${CURS.map(c=>`<option ${(p.cur||'CUP')===c?'selected':''}>${c}</option>`).join('')}</select><input class="pd" type="number" inputmode="numeric" value="${p.days}" aria-label="Días"><button class="del" data-act="delPlan" data-id="${p.id}" aria-label="Eliminar plan ${esc(p.name)}">×</button></div>`).join('')}<div class="sub">Nombre · precio · moneda · días de duración</div><button class="btn" data-act="savePlans">Guardar planes</button><button class="ghost" data-act="addPlan">Agregar plan</button></div>
 <h2>Horario y avisos</h2><div class="card"><div class="two2"><div><label for="so">Abre a las</label><input id="so" type="time" value="${SCH().o}"></div><div><label for="sc">Cierra a las</label><input id="sc" type="time" value="${SCH().c}"></div></div>
@@ -12811,7 +12813,7 @@ function socioView(){
 <h2>Mis pagos</h2><div class="list">${c.rc.length?c.rc.slice().reverse().slice(0,8).map(r=>`<div class="row"><div class="grow nm">${money(r[0])} CUP</div><div class="sub">${fmtDay(r[1])}</div></div>`).join(''):'<div class="empty">Sin pagos registrados.</div>'}</div>`}
   h+=`<h2>${cs.length?'Agregar o renovar tarjeta':'Agregar tu tarjeta'}</h2><div class="card"><textarea id="ct" rows="3" placeholder="Pega aquí el código de tu tarjeta (CG1M...)"></textarea><button class="btn" data-act="addCard">Guardar tarjeta</button>
 <div class="camBox" id="cb"><video id="cv" muted playsinline></video></div><div class="sub" id="cm"></div><button class="ghost" data-act="camCard">Escanear el QR de la tarjeta</button></div>
-${cs.length?`<button class="ghost" data-act="delCard" data-g="${esc((cs.find(x=>x.g===UI.cardG)||cs[0]).g)}">Quitar esta tarjeta</button>`:''}<button class="ghost" data-act="resetRole">Cambiar de rol</button>`;
+${cs.length?(c=>`<div class="card"><div class="nm">Mi foto</div><div class="sub">La foto sale en tu tarjeta cuando el gimnasio la acepte y te envíe la tarjeta renovada.</div>${c.pend?`<img class="ph big" alt="" src="${phSrc(c.pend)}"><div class="sub">Pendiente de que el gimnasio la acepte.</div><a class="btn as" target="_blank" rel="noopener" href="${wa('','Mi foto nueva para '+c.gn+':\n\n'+c.ptok)}">Enviar al gimnasio por WhatsApp</a>`:''}<input type="file" id="sf" accept="image/*" capture="user" hidden><button class="ghost" data-act="myPhoto">${c.pend?'Cambiar otra vez':'Cambiar mi foto'}</button></div>`)(cs.find(x=>x.g===UI.cardG)||cs[0]):''}${cs.length?`<button class="ghost" data-act="delCard" data-g="${esc((cs.find(x=>x.g===UI.cardG)||cs[0]).g)}">Quitar esta tarjeta</button>`:''}<button class="ghost" data-act="resetRole">Cambiar de rol</button>`;
   return h}
 
 /* ---------- lógica de acciones ---------- */
@@ -12882,6 +12884,11 @@ const actions={
   sendAll(){UI.sq=S.members.slice().sort((a,b)=>a.name.localeCompare(b.name,'es')).map(m=>m.id);if(!UI.sq.length){toast('No hay socios');UI.sq=null;return}render()},
   sendOne(){const m=memberById(UI.sq[0]);if(!m)return;window.open(wa('','Tarjeta MyGym de '+m.name+':\n\n'+memberToken(m)),'_blank');UI.sq.shift();if(!UI.sq.length)UI.sq=null;render()},
   skipOne(){UI.sq.shift();if(!UI.sq.length)UI.sq=null;render()},stopSend(){UI.sq=null;render()},
+  myPhoto(){$('#sf').click()},
+  impPhoto(){const p=parsePayload(val('pt'),'CG1P.');if(!p||p[0]!=='p'){toast('Ese código no es una foto válida');return}
+    const m=p[1]===S.gym.id?memberById(p[2]):null;if(!m){toast('Esa foto no es de un socio de este gimnasio');return}UI.phPend={m:m.id,ph:p[4]};render()},
+  okPhoto(){const x=UI.phPend,m=x&&memberById(x.m);if(m){m.ph=x.ph;save();UI.flash='Foto actualizada. Envía la tarjeta renovada a '+m.name}UI.phPend=null;render()},
+  noPhotoPend(){UI.phPend=null;render()},
   pickPhoto(){$('#mf').click()},noPhoto(){UI.ph='';const i=$('#phv');if(i)i.hidden=true},
   copyTok(d){copyText(memberToken(memberById(d.id)))},
   payFor(d){UI.tab='caja';UI.mid=d.id;render()},
@@ -12948,10 +12955,13 @@ function pixEnc(im,sx,sy,sw,sh){const N=32,c=document.createElement('canvas');c.
   const d=x.getImageData(0,0,N,N).data,g=[];let lo=255,hi=0;for(let i=0;i<N*N;i++){const v=.3*d[i*4]+.59*d[i*4+1]+.11*d[i*4+2];g.push(v);if(v<lo)lo=v;if(v>hi)hi=v}
   const by=new Uint8Array(N*N/2),k=hi>lo?15/(hi-lo):0;for(let i=0;i<N*N;i+=2)by[i/2]=(Math.round((g[i]-lo)*k)<<4)|Math.round((g[i+1]-lo)*k);
   let t='';for(const v of by)t+=String.fromCharCode(v);return btoa(t)}
-function phSrc(b){try{const t=atob(b),N=32,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N);
+const phC=new Map();
+function phSrc(b){if(phC.has(b))return phC.get(b);const r=phSrc0(b);phC.set(b,r);return r}
+function phSrc0(b){try{const t=atob(b),N=32,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N);
   for(let i=0;i<N*N/2;i++){const v=t.charCodeAt(i);for(let j=0;j<2;j++){const n=(j?v&15:v>>4)*17,o=(i*2+j)*4;im.data[o]=im.data[o+1]=im.data[o+2]=n;im.data[o+3]=255}}x.putImageData(im,0,0);return c.toDataURL()}catch(e){return''}}
 function shrinkPhoto(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const m=Math.min(im.width,im.height);const r=pixEnc(im,(im.width-m)/2,(im.height-m)/2,m,m);URL.revokeObjectURL(u);ok(r)};im.onerror=()=>no();im.src=u})}
-document.addEventListener('change',e=>{if(e.target.id==='mf'&&e.target.files[0]){shrinkPhoto(e.target.files[0]).then(b=>{UI.ph=b;const i=$('#phv');i.src=phSrc(b);i.hidden=false}).catch(()=>toast('No se pudo leer la foto'))}
+document.addEventListener('change',e=>{if(e.target.id==='sf'&&e.target.files[0]){const c=S.cards.find(x=>x.g===UI.cardG)||S.cards[0];shrinkPhoto(e.target.files[0]).then(b=>{c.pend=b;c.ptok='CG1P.'+b64u(enc.encode(JSON.stringify(['p',c.g,c.m,c.n,b,Math.floor(now()/60000)])));save();render()}).catch(()=>toast('No se pudo leer la foto'))}
+  if(e.target.id==='mf'&&e.target.files[0]){shrinkPhoto(e.target.files[0]).then(b=>{UI.ph=b;const i=$('#phv');i.src=phSrc(b);i.hidden=false}).catch(()=>toast('No se pudo leer la foto'))}
   if(e.target.id==='bf'&&e.target.files[0]){const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||(o.v!==1&&!o.enc))throw 0;if(confirm('Esto reemplaza los datos de este teléfono por los de la copia. ¿Seguir?')){if(o.enc){UI.pend=o;root.innerHTML=restoreView()}else{S=o;save();UI.tab='hoy';UI.sub=null;UI.flash='Copia restaurada';render()}}}catch(x){toast('Esa copia no es válida')}};r.readAsText(e.target.files[0])}
   if(e.target.id==='cc_'||e.target.id==='cp_'||e.target.id==='cm_')setTimeout(calcPay,0);
   if(e.target.id==='cm_'||e.target.id==='cp_'){const m=memberById(val('cm_')),p=planById(val('cp_'));if(e.target.id==='cm_'&&m){const pl=planById(m.plan);if(pl){$('#cp_').value=pl.id;$('#ca_').value=quote(pl,val('cc_')||'CUP')}}else if(p)$('#ca_').value=quote(p,val('cc_')||'CUP');calcPay()}
