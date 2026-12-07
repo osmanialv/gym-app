@@ -81,6 +81,19 @@ nav button.on{color:#17653F;font-weight:600}
 textarea[data-grow]{overflow:hidden;resize:none;min-height:96px}
 
 details.hist{display:block}details.hist summary{cursor:pointer;padding:4px 0}details.hist .wod{margin:8px 0}
+/* efectos de scroll */
+header{position:sticky;top:0;z-index:20;margin:-20px -18px 0;padding:14px 18px 10px;transition:background .25s,box-shadow .25s,backdrop-filter .25s}
+header.stk{background:rgba(244,242,237,.78);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);box-shadow:0 1px 0 rgba(0,0,0,.06),0 8px 24px -12px rgba(0,0,0,.18)}
+header h1{transition:font-size .25s,transform .25s;transform-origin:left center}
+header.stk h1{transform:scale(.88)}
+header.stk .sub{opacity:.7}
+#sprog{position:fixed;top:0;left:0;height:3px;width:100%;background:linear-gradient(90deg,#17653F,#4CC38A);transform:scaleX(0);transform-origin:left;z-index:60;pointer-events:none}
+.rv{opacity:0;transform:translateY(22px) scale(.98);transition:opacity .55s cubic-bezier(.2,.7,.2,1),transform .55s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0s)}
+.rv.in{opacity:1;transform:none}
+nav{transition:transform .3s,box-shadow .3s;box-shadow:0 -8px 24px -14px rgba(0,0,0,.2)}
+nav.hid{transform:translateY(110%)}
+.card,.row{transition:transform .2s}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}header,nav{transition:none}}
 </style>
 </head>
 <body>
@@ -12489,7 +12502,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v24';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v25';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -13104,6 +13117,25 @@ if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const had=!
 window.__cg={logoEnc,logoSrc,infoToken,trStats,scanText,qrPng,pixEnc,phSrc,applyRate,get S(){return S},get K(){return K},get locked(){return locked},BK,writeBak,serialize,lockNow,persist:()=>persistQ,render,actions,doorScan,licInfo,memberToken,importCard,UI,gymCode,dayNum};
 if(!locked)loadHandle();
 render();
+})();
+;(function(){
+  const bar=document.createElement('div');bar.id='sprog';document.body.appendChild(bar);
+  let lastY=0,tick=false;
+  function onScroll(){if(tick)return;tick=true;requestAnimationFrame(()=>{tick=false;
+    const y=window.scrollY||0,max=Math.max(1,document.documentElement.scrollHeight-innerHeight);
+    bar.style.transform='scaleX('+Math.min(1,y/max)+')';
+    const h=document.querySelector('header');if(h)h.classList.toggle('stk',y>8);
+    lastY=y})}
+  addEventListener('scroll',onScroll,{passive:true});
+  const io='IntersectionObserver' in window?new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.08,rootMargin:'0px 0px -6% 0px'}):null;
+  function reveal(){if(!io)return;let i=0;
+    document.querySelectorAll('#app .card:not(.rv),#app .list:not(.rv),#app h2:not(.rv),#app .sumg:not(.rv),#app .bars:not(.rv)').forEach(el=>{
+      const r=el.getBoundingClientRect();
+      if(r.top<innerHeight*0.95){return}
+      el.classList.add('rv');el.style.setProperty('--d',(i++%4)*0.05+'s');io.observe(el)});
+    onScroll()}
+  new MutationObserver(()=>{reveal()}).observe(document.getElementById('app')||document.body,{childList:true});
+  reveal()
 })();
 </script>
 </body>
