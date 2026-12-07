@@ -12502,7 +12502,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v26';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v27';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -13033,6 +13033,12 @@ const actions={
   pickLogo(){$('#lgf').click()},noLogo(){INF().logo='';save();render()},
   saveInfo(){const i=INF();i.hrs=val('gi_h');i.addr=val('gi_a');i.soc=val('gi_s');i.promo=val('gi_p');save();UI.flash='Información guardada';render()},
   delTrainer(d){if(!confirm('¿Quitar este entrenador? Sus socios quedan sin entrenador personal.'))return;S.trainers=TRS().filter(t=>t.id!==d.id);S.members.forEach(m=>{if(m.tr===d.id)m.tr=''});save();render()},
+  async updApp(){toast('Buscando actualización…');
+    try{const r=await fetch('./index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const t=await r.text();const m=t.match(/APP_VER='([^']*)'/),nv=m?m[1]:'';
+      if('serviceWorker' in navigator){const g=await navigator.serviceWorker.getRegistration();if(g)await g.update().catch(()=>{})}
+      if(nv&&nv!==APP_VER){toast('Nueva versión '+nv+'. Actualizando…');try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}setTimeout(()=>location.reload(),900)}
+      else toast('Ya tienes la última versión ('+APP_VER+')')}
+    catch(e){toast('No hay conexión para buscar actualización')}},
   mkWod(){const tx=val('wt');if(!tx){toast('Escribe el WOD');return}wodOut(tx,dayNum())},
   wodResend(d){const w=(S.wods||[]).filter(x=>x.sc===(S.mode==='gestor'?'g':'t'))[+d.i];if(w)wodOut(w.tx,w.d)},
   wodReuse(d){const w=(S.wods||[]).filter(x=>x.sc===(S.mode==='gestor'?'g':'t'))[+d.i],e=$('#wt');if(w&&e){e.value=w.tx;growEl(e);e.focus();toast('Listo: edítalo y crea el código de hoy')}},
