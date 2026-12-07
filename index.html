@@ -12487,7 +12487,7 @@ function readStore(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}ca
 let S=null;
 {const st=readStore();if(st&&st.enc){locked=true;ENV=st}else S=(st&&st.v===1)?st:fresh()}
 async function deriveKey(pin,salt){const km=await crypto.subtle.importKey('raw',enc.encode(pin),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:100000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
-async function sealObj(obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},K.key,enc.encode(JSON.stringify(obj))));return{enc:1,salt:b64u(K.salt),iv:b64u(iv),ct:b64u(ct)}}
+async function sealObj(obj,kk){kk=kk||K;const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},kk.key,enc.encode(JSON.stringify(obj))));return{enc:1,salt:b64u(kk.salt),iv:b64u(iv),ct:b64u(ct)}}
 async function openEnv(env,pin){const salt=unb64u(env.salt);const key=await deriveKey(pin,salt);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64u(env.iv)},key,unb64u(env.ct));return{obj:JSON.parse(dec.decode(pt)),key:{key,salt}}}
 async function serialize(){return K?JSON.stringify(await sealObj(S)):JSON.stringify(S)}
 let persistQ=Promise.resolve();
@@ -12554,13 +12554,13 @@ async function idbSet(k,v){const d=await idb();return new Promise((res,rej)=>{co
 async function loadHandle(){try{if(!canPick())return;BK.handle=(await idbGet('bak'))||null;if(BK.handle)BK.perm=(await BK.handle.queryPermission({mode:'readwrite'}))==='granted'?'ok':'ask';refreshBakUI()}catch(e){}}
 function refreshBakUI(){if(locked||!S||S.mode!=='gestor')return;if(UI.tab==='hoy'||(UI.tab==='mas'&&UI.sub==='seg'))render()}
 async function writeBak(){
-  if(!BK.handle||!S)return false;
+  if(!BK.handle||!S||!K)return false;
   try{
     if((await BK.handle.queryPermission({mode:'readwrite'}))!=='granted'){BK.perm='ask';refreshBakUI();return false}
     const text=await serialize();const w=await BK.handle.createWritable();await w.write(text);await w.close();
     S.lastBak=Date.now();S.lastBakKind='auto';BK.perm='ok';BK.err='';save(true);refreshBakUI();return true
   }catch(e){BK.err=String((e&&e.name)||e);BK.perm='ask';refreshBakUI();return false}}
-function scheduleBackup(){if(!BK.handle||BK.perm!=='ok'||!S||S.mode!=='gestor')return;clearTimeout(bakT);bakT=setTimeout(writeBak,4000)}
+function scheduleBackup(){if(!BK.handle||BK.perm!=='ok'||!S||!K||S.mode!=='gestor')return;clearTimeout(bakT);bakT=setTimeout(writeBak,4000)}
 function bakStatus(){const lb=S.lastBak;if(!lb)return{k:'bad',t:'Todavía no has guardado ninguna copia'};
   const d=Math.floor((now()-lb)/864e5);return{k:d>7?'bad':d>3?'warn':'ok',t:'Última copia: '+fmtDay(dayNum(lb))+', '+fmtTime(lb)+(S.lastBakKind==='auto'?' (automática)':' (manual)')}}
 function lockNow(){if(!K)return;persistQ.then(()=>{ENV=readStore();S=null;K=null;locked=true;stopCam();render()})}
@@ -12590,6 +12590,7 @@ async function camInto(videoId,msgId,onCode){
 /* ---------- vistas ---------- */
 const root=$('#app');
 function pinView(){return`<div class="page lock"><div class="lockIc"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A4B0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></div><h1>MyGym</h1><p class="lead">Escribe tu PIN para abrir la app.</p><input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN"><button class="btn" data-act="unlock">Abrir</button></div>`}
+function bakPassView(){return`<div class="page lock"><h1>Cifrar la copia</h1><p class="lead">La copia debe ir cifrada. Elige una clave de 6 o más caracteres; la necesitarás para restaurarla. Si activas el PIN de la app, ya no te la pedirá.</p><label for="bp1">Clave de la copia</label><input id="bp1" type="password" autocomplete="off"><label for="bp2">Repite la clave</label><input id="bp2" type="password" autocomplete="off"><button class="btn" data-act="bakPass">Guardar copia cifrada</button><button class="ghost" data-act="roleBack">Cancelar</button></div>`}
 function restoreView(){return`<div class="page lock"><h1>Copia cifrada</h1><p class="lead">Esta copia está protegida. Escribe el PIN con el que se guardó.</p><input id="rpin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN de la copia"><button class="btn" data-act="restoreEnc">Restaurar</button><button class="ghost" data-act="roleBack">Cancelar</button></div>`}
 function render(){
   stopCam();
@@ -12627,6 +12628,9 @@ function roleForm(kind){
   if(kind==='G')return`<div class="page"><header><div><h1>Crear gimnasio</h1></div></header>
 <label for="gn">Nombre del gimnasio</label><input id="gn" placeholder="Gym Central" autocomplete="off">
 <label for="dn">Tu nombre</label><input id="dn" placeholder="Nombre del dueño" autocomplete="off">
+<label for="p1">PIN para proteger los datos (6 o más dígitos)</label><input id="p1" type="password" inputmode="numeric" autocomplete="off">
+<label for="p2">Repite el PIN</label><input id="p2" type="password" inputmode="numeric" autocomplete="off">
+<div class="note">Con el PIN, los datos del teléfono y las copias de seguridad van cifrados. Si lo olvidas no se pueden recuperar.</div>
 <button class="btn" data-act="mkGym">Crear y empezar (30 días de prueba)</button><button class="ghost" data-act="roleBack">Volver</button></div>`;
   if(kind==='P')return`<div class="page"><header><div><h1>Modo puerta</h1></div></header>
 <label for="dn">Tu nombre</label><input id="dn" placeholder="Nombre del entrenador" autocomplete="off">
@@ -12650,9 +12654,10 @@ function hoyView(){
   const ina=S.members.filter(m=>m.exp>=t&&(lastAtt(m.id)?dayNum(lastAtt(m.id))<=t-10:(m.created||0)<=now()-10*864e5)).sort((a,b)=>lastAtt(a.id)-lastAtt(b.id));
   const first=m=>m.name.split(' ')[0];
   const row=(m,txt,cls,href,lbl,solid)=>`<div class="row"><div class="grow"><div class="nm">${esc(m.name)}</div><div class="s ${cls}">${txt}</div></div><a class="${solid?'abtn':'abtn o'}" target="_blank" rel="noopener" href="${href}">${lbl}</a></div>`;
-  const bk=bakStatus(),needPerm=!!BK.handle&&BK.perm!=='ok',showBak=S.members.length>0&&(bk.k==='bad'||needPerm);
+  const bk=bakStatus(),needPerm=!!K&&!!BK.handle&&BK.perm!=='ok',showBak=S.members.length>0&&(bk.k==='bad'||needPerm);
   const bakBanner=showBak?`<div class="card"><div class="nm">${needPerm?'Falta tu permiso para la copia automática':'Hace tiempo que no guardas una copia'}</div><div class="sub">${esc(bk.t)}</div><button class="btn" data-act="${needPerm?'reBak':'expBak'}">${needPerm?'Reactivar copia automática':'Guardar copia ahora'}</button></div>`:'';
-  return`${bakBanner}<div class="okbar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>Funciona sin conexión · datos guardados en este teléfono</div>
+  const pinBanner=!K?`<div class="card"><div class="nm">Activa tu PIN</div><div class="sub">Tus datos y copias todavía no están cifrados. Con el PIN nadie que tenga el teléfono o el fichero puede leerlos.</div><button class="btn" data-act="seg">Activar PIN</button></div>`:'';
+  return`${pinBanner}${bakBanner}<div class="okbar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>Funciona sin conexión · datos guardados en este teléfono</div>
 <div class="two"><div class="card grow2"><div class="sub">Caja de hoy</div><div class="num">${money(tot)} <small>CUP</small></div><div class="sub">Efectivo ${money(ef)} · Transf. ${money(tot-ef)}</div></div>
 <div class="card"><div class="sub">Entraron hoy</div><div class="num">${hoyAtt}</div><div class="sub">de ${S.members.length} ${S.members.length===1?'socio':'socios'}</div></div></div>
 <h2>Vencen esta semana <span class="cnt warnT">${ven.length}</span></h2>
@@ -12712,7 +12717,8 @@ function masView(){const l=licInfo();
 
 function segView(){
   const b=bakStatus(),can=canPick();let auto='';
-  if(can){
+  if(!K)auto='<div class="note bad">Activa primero el PIN (abajo). Sin PIN no se puede guardar de forma automática.</div>';
+  else if(can){
     if(!BK.handle)auto='<div class="sub">Elige una vez dónde guardar la copia (por ejemplo Documentos). Después la app la actualiza sola cada vez que cambies algo.</div><button class="btn" data-act="pickBak">Elegir dónde guardar</button>';
     else if(BK.perm==='ok')auto='<div class="okbar">Copia automática activada</div><button class="ghost" data-act="pickBak">Cambiar ubicación</button>';
     else auto='<div class="note bad">Hace falta tu permiso para seguir guardando sola.</div><button class="btn" data-act="reBak">Reactivar copia automática</button><button class="ghost" data-act="pickBak">Cambiar ubicación</button>';
@@ -12721,12 +12727,12 @@ function segView(){
 <h2>Copia de seguridad</h2><div class="card"><div class="note ${b.k==='bad'?'bad':''}">${esc(b.t)}</div>${auto}
 <button class="${can&&BK.handle?'ghost':'btn'}" data-act="expBak">Guardar copia ahora</button>
 <input type="file" id="bf" accept=".json,application/json" hidden><button class="ghost" data-act="impBak">Restaurar desde una copia</button>
-<div class="note">La copia contiene la clave del gimnasio. ${K?'Como activaste el PIN, la copia va cifrada.':'Activa el PIN para que vaya cifrada.'}</div></div>
+<div class="note">La copia contiene la clave del gimnasio y siempre va cifrada con tu PIN.</div></div>
 <h2>PIN de la app</h2><div class="card">${K?'<div class="okbar">PIN activado: los datos y las copias están cifrados</div>':'<div class="sub">Protege los datos si pierden o prestan el teléfono.</div>'}
 <label for="np1">${K?'Nuevo PIN':'PIN (6 o más dígitos)'}</label><input id="np1" type="password" inputmode="numeric" autocomplete="off">
 <label for="np2">Repite el PIN</label><input id="np2" type="password" inputmode="numeric" autocomplete="off">
 <div class="note">Si olvidas el PIN no hay forma de recuperar los datos. Con 4 dígitos sería fácil adivinarlo, por eso se piden 6 o más.</div>
-<button class="btn" data-act="setPin">${K?'Cambiar PIN':'Activar PIN'}</button>${K?'<button class="ghost" data-act="lockNow">Bloquear ahora</button><button class="ghost" data-act="rmPin">Quitar PIN</button>':''}</div>`}
+<button class="btn" data-act="setPin">${K?'Cambiar PIN':'Activar PIN'}</button>${K?'<button class="ghost" data-act="lockNow">Bloquear ahora</button>':''}</div>`}
 function socioView(){
   const cs=S.cards;
   let h='';
@@ -12777,9 +12783,10 @@ const actions={
   tab(d){UI.tab=d.t;UI.sub=null;UI.mid=null;UI.q='';render()},
   roleG(){root.innerHTML=roleForm('G')},roleP(){root.innerHTML=roleForm('P')},
   roleS(){S.mode='socio';save();render()},roleBack(){render()},
-  mkGym(){const n=val('gn'),d=val('dn');if(!n){toast('Escribe el nombre del gimnasio');return}
-    const kp=nacl.sign.keyPair(),pk=b64u(kp.publicKey);
-    S.gym={id:pk.slice(0,8),name:n,pk,sk:b64u(kp.secretKey)};S.dev.name=d||'Dueño';S.mode='gestor';S.first=dayNum();S.plans=[{id:'p1',name:'Mensual',price:0,days:30}];UI.tab='mas';save();UI.flash='Define el precio del plan Mensual en Más › Planes';render()},
+  async mkGym(){const n=val('gn'),d=val('dn'),a=val('p1'),b=val('p2');if(!n){toast('Escribe el nombre del gimnasio');return}
+    if(a.length<6){toast('Usa un PIN de 6 o más dígitos');return}if(a!==b){toast('Los PIN no coinciden');return}
+    const kp=nacl.sign.keyPair(),pk=b64u(kp.publicKey),salt=crypto.getRandomValues(new Uint8Array(16));K={key:await deriveKey(a,salt),salt};
+    S.gym={id:pk.slice(0,8),name:n,pk,sk:b64u(kp.secretKey)};S.dev.name=d||'Dueño';S.mode='gestor';S.first=dayNum();S.plans=[{id:'p1',name:'Mensual',price:0,days:30}];UI.tab='mas';save();await persistQ;UI.flash='Define el precio del plan Mensual en Más › Planes';render()},
   mkPuerta(){const n=val('dn'),g=parsePayload(val('gc'),'CG1G.');if(!n){toast('Escribe tu nombre');return}
     if(!g||g.length<2){toast('Código del gimnasio no válido');return}
     S.gym={id:g[1].slice(0,8),name:g[0],pk:g[1]};S.dev.name=n;S.mode='puerta';save();render()},
@@ -12819,7 +12826,10 @@ const actions={
     users.forEach(m=>m.plan=rest[0].id);S.plans=rest;save();UI.flash='Plan eliminado';render()},
   addPlan(){S.plans.push({id:'p'+rid(4),name:'Nuevo plan',price:0,days:30});save();render()},
   copyGC(){copyText(gymCode())},
-  async expBak(){const t=await serialize();const ok=await download('mygym-copia-'+dayNum()+'.json',t);if(ok){S.lastBak=Date.now();S.lastBakKind='manual';save(true);if(!locked&&S.mode)render()}},
+  async expBak(){if(!K){root.innerHTML=bakPassView();return}const t=await serialize();const ok=await download('mygym-copia-'+dayNum()+'.json',t);if(ok){S.lastBak=Date.now();S.lastBakKind='manual';save(true);if(!locked&&S.mode)render()}},
+  async bakPass(){const a=val('bp1'),b=val('bp2');if(a.length<6){toast('Usa 6 o más caracteres');return}if(a!==b){toast('No coinciden');return}
+    const salt=crypto.getRandomValues(new Uint8Array(16)),kk={key:await deriveKey(a,salt),salt};
+    const ok=await download('mygym-copia-'+dayNum()+'.json',JSON.stringify(await sealObj(S,kk)));if(ok){S.lastBak=Date.now();S.lastBakKind='manual';save(true)}render()},
   seg(){UI.tab='mas';UI.sub='seg';render()},segBack(){UI.sub=null;render()},
   async pickBak(){try{const h=await window.showSaveFilePicker({suggestedName:'mygym-copia.json',types:[{description:'Copia de MyGym',accept:{'application/json':['.json']}}]});
     BK.handle=h;BK.perm='ok';try{await idbSet('bak',h)}catch(e){}const ok=await writeBak();UI.flash=ok?'Copia automática activada':'No se pudo escribir en ese lugar';render()}
@@ -12827,7 +12837,6 @@ const actions={
   async reBak(){try{const r=await BK.handle.requestPermission({mode:'readwrite'});if(r==='granted'){BK.perm='ok';const ok=await writeBak();UI.flash=ok?'Copia guardada':'No se pudo guardar';render()}else toast('Sin permiso')}catch(e){toast('No se pudo reactivar')}},
   async setPin(){const a=val('np1'),b=val('np2');if(a.length<6){toast('Usa 6 o más dígitos');return}if(a!==b){toast('Los PIN no coinciden');return}
     const salt=crypto.getRandomValues(new Uint8Array(16));K={key:await deriveKey(a,salt),salt};save();await persistQ;UI.flash='PIN activado';render()},
-  rmPin(){if(!confirm('¿Quitar el PIN? Los datos y las copias quedarán sin cifrar.'))return;K=null;save();UI.flash='PIN quitado';render()},
   lockNow(){lockNow()},
   async unlock(){const pin=val('pin');try{const r=await openEnv(ENV,pin);S=r.obj;K=r.key;locked=false;UI.tab='hoy';UI.sub=null;render();loadHandle()}catch(e){toast('PIN incorrecto')}},
   async restoreEnc(){const pin=val('rpin');try{const r=await openEnv(UI.pend,pin);S=r.obj;K=r.key;UI.pend=null;save();await persistQ;UI.tab='hoy';UI.sub=null;UI.flash='Copia restaurada';render()}catch(e){toast('PIN incorrecto')}},
