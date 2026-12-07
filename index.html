@@ -70,6 +70,10 @@ nav button.on{color:#17653F;font-weight:600}
 .ph{width:56px;height:56px;border-radius:12px;object-fit:cover;background:#E7E4DC}.ph.big{width:120px;height:120px;border-radius:16px;image-rendering:auto;display:block;margin:6px auto}.photoRow{display:flex;gap:12px;align-items:center}.photoRow>div{flex:1}
 .ph{image-rendering:auto}
 .ph.sm{width:40px;height:40px;border-radius:10px;margin-right:10px;flex:0 0 auto}
+
+.wod{white-space:pre-wrap;font-size:16px;line-height:1.4;margin-top:6px}
+.sumg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}.sumg .num{font-size:20px}
+.bars{display:flex;align-items:flex-end;gap:2px;height:76px;margin:8px 0}.bc{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}.bb{width:100%;background:#17653F;border-radius:3px 3px 0 0}.bl{font-size:10px;color:#5B6068;height:12px}
 </style>
 </head>
 <body>
@@ -12478,7 +12482,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v15';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v16';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -12489,7 +12493,7 @@ function mkDevCode(){const al='ABCDEFGHJKMNPQRSTUVWXYZ23456789',a=new Uint8Array
 const normCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 
 /* ---------- estado ---------- */
-function fresh(){return{v:1,mode:null,dev:{name:'',code:mkDevCode()},gym:null,members:[],plans:[],pay:[],att:[],cards:[],lic:null,first:0,seen:0,sch:{o:'08:00',c:'20:00'},cur:{r:{USD:0,EUR:0},auto:false,tok:'',upd:0,stamp:0,dest:{CUP:'',USD:'',EUR:''}}}}
+function fresh(){return{v:1,mode:null,dev:{name:'',code:mkDevCode()},gym:null,members:[],plans:[],pay:[],att:[],cards:[],lic:null,first:0,seen:0,sch:{o:'08:00',c:'20:00'},trainers:[],wods:[],cur:{r:{USD:0,EUR:0},auto:false,tok:'',upd:0,stamp:0,dest:{CUP:'',USD:'',EUR:''}}}}
 let storageOK=true,ENV=null,locked=false,K=null,hiddenAt=0;
 function readStore(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
 let S=null;
@@ -12551,7 +12555,7 @@ function attMonth(id){const t=now()-30*864e5;return S.att.filter(a=>a.m===id&&a.
 function phoneFull(p){p=String(p||'').replace(/\D/g,'');if(p.length===8)p='53'+p;return p}
 const wa=(phone,text)=>{const p=phoneFull(phone);return'https://wa.me/'+(p?p:'')+'?text='+encodeURIComponent(text)};
 function memberToken(m){const plan=(planById(m.plan)||{}).name||'';const lp=lastPay(m.id);
-  return signTok('CG1M.',['m',S.gym.id,S.gym.name,m.id,m.name,plan,m.exp,lp?lp.amt:0,lp?dayNum(lp.ts):0,attMonth(m.id),Math.floor(now()/60000),m.ph||''],S.gym.sk)}
+  return signTok('CG1M.',['m',S.gym.id,S.gym.name,m.id,m.name,plan,m.exp,lp?lp.amt:0,lp?dayNum(lp.ts):0,attMonth(m.id),Math.floor(now()/60000),m.ph||'',m.tr||'',((TRS().find(t=>t.id===m.tr))||{}).name||''],S.gym.sk)}
 const gymCode=()=>'CG1G.'+b64u(enc.encode(JSON.stringify([S.gym.name,S.gym.pk])));
 
 /* ---------- utilidades UI ---------- */
@@ -12592,6 +12596,17 @@ function armNotif(){notTimers.forEach(clearTimeout);notTimers=[];if(!S||S.mode!=
 function icsText(){const sc=SCH(),pad=n=>String(n).padStart(2,'0'),d=new Date(),ymd=''+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate());
   const ev=(id,t,txt)=>{const x=new Date(t);return['BEGIN:VEVENT','UID:mygym-'+id+'@mygym','DTSTAMP:'+ymd+'T000000','DTSTART:'+ymd+'T'+pad(x.getHours())+pad(x.getMinutes())+'00','DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:'+txt,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+txt,'TRIGGER:PT0S','END:VALARM','END:VEVENT']};
   const sl=slots();return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MyGym//ES',...ev('mid',sl[0].t,'MyGym: guardar copia de seguridad (media jornada)'),...ev('end',sl[1].t,'MyGym: guardar copia de seguridad (cierre)'),'END:VCALENDAR'].join('\r\n')}
+const TRS=()=>S.trainers||(S.trainers=[]);
+function supportCard(){return DEV_CARD?`<h2>Apoya el desarrollo</h2><div class="card"><div class="sub">MyGym lo mantiene una sola persona. Si te sirve, puedes colaborar con una transferencia desde Transfermóvil, la cantidad que quieras.</div><div class="mono big2">${esc(DEV_CARD.replace(/(\d{4})(?=\d)/g,'$1 '))}</div>${DEV_NAME?`<div class="sub">A nombre de ${esc(DEV_NAME)}</div>`:''}<button class="btn" data-act="copyDev">Copiar número de tarjeta</button><div class="note">En Transfermóvil: Transferir › A tarjeta › pega el número. Gracias por apoyar.</div></div>`:''}
+function wodCard(){const own=S.mode==='gestor',last=(S.wods||[]).filter(w=>w.sc===(own?'g':'t')).slice(-1)[0];
+  return`<h2>WOD del día</h2><div class="card"><div class="sub">${own?'Lo verán todos tus socios.':'Lo verán los socios que te asignó el dueño.'} Se envía como un código por WhatsApp.</div>${own?'':`<div class="sub">Tu código de entrenador: <b>${esc(S.dev.code)}</b> (pásaselo al dueño).</div>`}<textarea id="wt" rows="4" maxlength="900" placeholder="Ej: 5 rondas: 10 sentadillas, 10 flexiones, 200 m trote">${last&&last.d===dayNum()?esc(last.tx):''}</textarea><button class="btn" data-act="mkWod">Crear código del WOD</button><div id="wodout"></div></div>`}
+function attChart(){const t=dayNum(),hrs=new Array(24).fill(0),wd=new Array(7).fill(0);let n=0;
+  for(const a of S.att){if(dayNum(a.ts)<t-30)continue;const d=new Date(a.ts);hrs[d.getHours()]++;wd[(d.getDay()+6)%7]++;n++}
+  if(!n)return'<h2>Asistencia (30 días)</h2><div class="card"><div class="empty">Todavía no hay entradas para mostrar.</div></div>';
+  const mh=Math.max(...hrs),mw=Math.max(...wd),H=[];for(let h=5;h<=23;h++)H.push(h);
+  const bars=(arr,idx,lab,mx)=>idx.map(i=>`<div class="bc"><div class="bb" style="height:${Math.round(arr[i]/mx*54)+(arr[i]?3:0)}px" title="${arr[i]}"></div><div class="bl">${lab(i)}</div></div>`).join('');
+  const pk=hrs.indexOf(mh);
+  return`<h2>Asistencia (30 días)</h2><div class="card"><div class="sub">Hora más llena: ${pk}:00 · ${n} entradas</div><div class="bars">${bars(hrs,H,h=>h%3===0?h:'',mh)}</div><div class="sub">Por día de la semana</div><div class="bars">${bars(wd,[0,1,2,3,4,5,6],i=>'LMXJVSD'[i],mw)}</div></div>`}
 function bakStatus(){const lb=S.lastBak;if(!lb)return{k:'bad',t:'Todavía no has guardado ninguna copia'};
   const d=Math.floor((now()-lb)/864e5);return{k:d>7?'bad':d>3?'warn':'ok',t:'Última copia: '+fmtDay(dayNum(lb))+', '+fmtTime(lb)+(S.lastBakKind==='auto'?' (automática)':' (manual)')}}
 function lockNow(){if(!K)return;persistQ.then(()=>{ENV=readStore();S=null;K=null;locked=true;stopCam();render()})}
@@ -12702,13 +12717,17 @@ function hoyView(){
   const bakBanner=showBak?`<div class="card"><div class="nm">${needPerm?'Falta tu permiso para la copia automática':'Hace tiempo que no guardas una copia'}</div><div class="sub">${esc(bk.t)}</div><button class="btn" data-act="${needPerm?'reBak':'expBak'}">${needPerm?'Reactivar copia automática':'Guardar copia ahora'}</button></div>`:'';
   const pinBanner=!K?`<div class="card"><div class="nm">Activa tu PIN</div><div class="sub">Tus datos y copias todavía no están cifrados. Con el PIN nadie que tenga el teléfono o el fichero puede leerlos.</div><button class="btn" data-act="seg">Activar PIN</button></div>`:'';
   const ds=dueSlot(),dueBanner=ds?`<div class="card"><div class="nm">Toca guardar la copia (${ds.n})</div><div class="sub">${esc(bk.t)}</div><button class="btn" data-act="expBak">Guardar copia ahora</button></div>`:'';
-  return`${pinBanner}${dueBanner}${bakBanner}<div class="okbar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>Funciona sin conexión · datos guardados en este teléfono</div>
+  const act=S.members.filter(m=>m.exp>=t).length,venc=S.members.filter(m=>m.exp<t).sort((a,b)=>b.exp-a.exp),
+    owe=venc.reduce((a,m)=>{const pl=planById(m.plan);return a+(pl?toCUP(pl.price,pl.cur||'CUP'):0)},0);
+  const resumen=`<h2>Resumen de hoy</h2><div class="card"><div class="sumg"><div><div class="num">${act}</div><div class="sub">activos</div></div><div><div class="num">${venc.length}</div><div class="sub">vencidos</div></div><div><div class="num">${hoyAtt}</div><div class="sub">entradas</div></div><div><div class="num">${money(Math.round(owe))}</div><div class="sub">por cobrar (CUP)</div></div></div></div>`;
+  const porCobrar=`<h2>Por cobrar <span class="cnt badT">${venc.length}</span></h2><div class="list">${venc.length?venc.slice(0,8).map(m=>{const pl=planById(m.plan);return row(m,(m.exp?'Venció hace '+(t-m.exp)+' días':'Sin pago')+(pl?' · '+money(pl.price)+' '+(pl.cur||'CUP'):''),'badT',wa(m.phone,`Hola ${first(m)}, tu membresía en ${S.gym.name} ${m.exp?'venció el '+fmtDay(m.exp):'está pendiente de pago'}. Cuando puedas pasa a renovarla. ¡Te esperamos!`),'Cobrar',true)}).join(''):'<div class="empty">Nadie debe nada.</div>'}</div>`;
+  return`${pinBanner}${dueBanner}${bakBanner}${resumen}<div class="okbar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>Funciona sin conexión · datos guardados en este teléfono</div>
 <div class="two"><div class="card grow2"><div class="sub">Caja de hoy</div><div class="num">${money(tot)} <small>CUP</small></div><div class="sub">Efectivo ${money(ef)} · Transf. ${money(tot-ef)}</div></div>
 <div class="card"><div class="sub">Entraron hoy</div><div class="num">${hoyAtt}</div><div class="sub">de ${S.members.length} ${S.members.length===1?'socio':'socios'}</div></div></div>
 <h2>Vencen esta semana <span class="cnt warnT">${ven.length}</span></h2>
 <div class="list">${ven.length?ven.slice(0,5).map(m=>{const d=m.exp-t;return row(m,(d===0?'Vence hoy':d===1?'Vence mañana':'Vence en '+d+' días')+' · '+esc((planById(m.plan)||{}).name||''),'warnT',wa(m.phone,`Hola ${first(m)}, te recordamos que tu membresía en ${S.gym.name} vence ${d===0?'hoy':'el '+fmtDay(m.exp)}. ¡Te esperamos!`),'Avisar',true)}).join(''):'<div class="empty">Nadie vence esta semana.</div>'}</div>
 <h2>Llevan días sin venir <span class="cnt badT">${ina.length}</span></h2>
-<div class="list">${ina.length?ina.slice(0,5).map(m=>{const la=lastAtt(m.id);return row(m,(la?(t-dayNum(la))+' días sin venir':'Aún no ha venido')+' · pagado hasta '+fmtDay(m.exp),'badT',wa(m.phone,`Hola ${first(m)}, hace días que no te vemos en ${S.gym.name}. ¿Todo bien? Te esperamos para seguir con tu entrenamiento.`),'Escribir',false)}).join(''):'<div class="empty">Todos vienen con frecuencia.</div>'}</div>`}
+<div class="list">${ina.length?ina.slice(0,5).map(m=>{const la=lastAtt(m.id);return row(m,(la?(t-dayNum(la))+' días sin venir':'Aún no ha venido')+' · pagado hasta '+fmtDay(m.exp),'badT',wa(m.phone,`Hola ${first(m)}, hace días que no te vemos en ${S.gym.name}. ¿Todo bien? Te esperamos para seguir con tu entrenamiento.`),'Escribir',false)}).join(''):'<div class="empty">Todos vienen con frecuencia.</div>'}</div>${porCobrar}${wodCard()}${attChart()}`}
 
 function puertaView(){
   const t=dayNum(),mine=S.att.filter(a=>dayNum(a.ts)===t).sort((a,b)=>b.ts-a.ts).slice(0,6);
@@ -12718,7 +12737,7 @@ function puertaView(){
 <div id="res"></div>
 <button class="ghost" data-act="manual">Entrada manual</button><div id="man"></div>
 <h2>Entradas de hoy</h2><div class="list" id="last">${lastHtml(mine)}</div>
-${S.mode==='puerta'?`<h2>Resumen para el dueño</h2><div class="card"><div class="sub">${unsent} entradas sin enviar</div><button class="btn" data-act="mkSum">Generar resumen</button><div id="sum"></div></div><button class="ghost" data-act="resetRole">Cambiar de rol o gimnasio</button>`:''}`}
+${S.mode==='puerta'?`<h2>Resumen para el dueño</h2><div class="card"><div class="sub">${unsent} entradas sin enviar</div><button class="btn" data-act="mkSum">Generar resumen</button><div id="sum"></div></div>${wodCard()}<button class="ghost" data-act="resetRole">Cambiar de rol o gimnasio</button>${supportCard()}`:''}`}
 function lastHtml(l){return l.length?l.map(a=>`<div class="row"><div class="grow nm">${esc(a.n)}${a.man?' <span class="sub">(manual)</span>':''}</div><div class="sub">${fmtTime(a.ts)}</div></div>`).join(''):'<div class="empty">Todavía no hay entradas hoy.</div>'}
 
 function sendView(){const l=UI.sq,m=memberById(l[0]);if(!m){UI.sq=null;return sociosView()}
@@ -12733,6 +12752,7 @@ function memberForm(m){return`<h2>${m?'Editar socio':'Nuevo socio'}</h2>
 <label>Foto del socio (opcional)</label><div class="photoRow"><img id="phv" class="ph" alt="" ${UI.ph||(m&&m.ph)?`src="${phSrc(UI.ph||(m&&m.ph))}"`:'hidden'}><div><input type="file" id="mf" accept="image/*" capture="user" hidden><button type="button" class="ghost" data-act="pickPhoto">Tomar o elegir foto</button><button type="button" class="ghost" data-act="noPhoto">Quitar foto</button></div></div>
 ${m?`<label for="pt">Foto enviada por el socio (código CG1P...)</label><textarea id="pt" rows="2" placeholder="Pega aquí el código que te mandó el socio"></textarea><button type="button" class="ghost" data-act="impPhoto" data-id="${m.id}">Usar esa foto</button>`:''}
 <label for="mp">Teléfono (WhatsApp)</label><input id="mp" type="tel" value="${esc(m?m.phone:'')}" autocomplete="off">
+${TRS().length?`<label for="mtr">Entrenador personal</label><select id="mtr"><option value="">Sin entrenador personal</option>${TRS().map(t=>`<option value="${esc(t.id)}" ${m&&m.tr===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select>`:''}
 <label for="mpl">Plan</label><select id="mpl">${S.plans.map(p=>`<option value="${p.id}" ${m&&m.plan===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
 <button class="btn" data-act="saveM" data-id="${m?m.id:''}">Guardar</button><button class="ghost" data-act="backM" data-id="${m?m.id:''}">Cancelar</button>`}
 function memberView(){const m=memberById(UI.mid);if(!m){UI.mid=null;return sociosView()}
@@ -12763,6 +12783,8 @@ function masView(){const l=licInfo();
   return`<h2>Código del gimnasio</h2><div class="card"><div class="sub">Para que un entrenador use el modo puerta: que escanee este QR o pegue el código.</div><div class="qr">${qrSvg(gymCode(),200)}</div><button class="ghost" data-act="copyGC">Copiar código</button></div>
 <h2>Resumen de un entrenador</h2><div class="card"><textarea id="si" rows="3" placeholder="Pega aquí el resumen (CG1R...)"></textarea><button class="btn" data-act="impSum">Importar entradas</button></div>
 <h2>Planes</h2><div class="card">${S.plans.map(p=>`<div class="planRow" data-pid="${p.id}"><input class="pn" value="${esc(p.name)}" aria-label="Nombre del plan"><input class="pp" type="number" inputmode="decimal" value="${p.price}" aria-label="Precio"><select class="pc" aria-label="Moneda">${CURS.map(c=>`<option ${(p.cur||'CUP')===c?'selected':''}>${c}</option>`).join('')}</select><input class="pd" type="number" inputmode="numeric" value="${p.days}" aria-label="Días"><button class="del" data-act="delPlan" data-id="${p.id}" aria-label="Eliminar plan ${esc(p.name)}">×</button></div>`).join('')}<div class="sub">Nombre · precio · moneda · días de duración</div><button class="btn" data-act="savePlans">Guardar planes</button><button class="ghost" data-act="addPlan">Agregar plan</button></div>
+<h2>Entrenadores</h2><div class="card">${TRS().length?TRS().map(t=>`<div class="row"><div class="grow"><div class="nm">${esc(t.name)}</div><div class="s">${esc(t.id)} · ${S.members.filter(m=>m.tr===t.id).length} socios</div></div><button class="del" data-act="delTrainer" data-id="${esc(t.id)}" aria-label="Quitar entrenador">×</button></div>`).join(''):'<div class="sub">Aún no hay entrenadores. Cada entrenador te pasa su código (aparece en su modo puerta).</div>'}
+<label for="tn">Nombre del entrenador</label><input id="tn" autocomplete="off"><label for="tc">Código del entrenador</label><input id="tc" autocapitalize="characters" autocomplete="off" placeholder="7K4M-92QX"><button class="btn" data-act="addTrainer">Agregar entrenador</button></div>
 <h2>Horario y avisos</h2><div class="card"><div class="two2"><div><label for="so">Abre a las</label><input id="so" type="time" value="${SCH().o}"></div><div><label for="sc">Cierra a las</label><input id="sc" type="time" value="${SCH().c}"></div></div>
 <div class="sub">Te avisamos para guardar la copia a media jornada y al cerrar.</div>
 <button class="btn" data-act="saveSch">Guardar horario</button><button class="ghost" data-act="notifOn">Activar avisos en este teléfono</button><button class="ghost" data-act="icsCal">Añadir recordatorios al calendario</button></div>
@@ -12778,7 +12800,7 @@ function masView(){const l=licInfo();
 <div class="sub">${CR().upd?'Tasa de elTOQUE actualizada el '+fmtDay(dayNum(CR().upd)):'Sin consultar a elTOQUE'}. Sin internet o sin token se usa la tasa que pongas aquí.</div>
 <button class="btn" data-act="saveCur">Guardar monedas</button><button class="ghost" data-act="fetchRates">Traer tasa de elTOQUE</button></div>
 <h2>Seguridad</h2><button class="ghost" data-act="seg">Copia de seguridad y PIN</button>
-${DEV_CARD?`<h2>Apoya el desarrollo</h2><div class="card"><div class="sub">MyGym lo mantiene una sola persona. Si te sirve, puedes colaborar con una transferencia desde Transfermóvil, la cantidad que quieras.</div><div class="mono big2">${esc(DEV_CARD.replace(/(\d{4})(?=\d)/g,'$1 '))}</div>${DEV_NAME?`<div class="sub">A nombre de ${esc(DEV_NAME)}</div>`:''}<button class="btn" data-act="copyDev">Copiar número de tarjeta</button><div class="note">En Transfermóvil: Transferir › A tarjeta › pega el número. Gracias por apoyar.</div></div>`:''}
+${supportCard()}
 <h2>Licencia</h2><div class="card"><div class="sub">${l.trial?'Prueba gratuita':'Licencia activa'}: ${l.days} días restantes</div><div class="sub">Código de este teléfono</div><div class="mono big2">${esc(S.dev.code)}</div>
 <label for="lc">Nuevo código de activación</label><input id="lc" class="mono" placeholder="CG1L..." autocomplete="off" autocapitalize="off"><button class="btn" data-act="actLic">Activar</button></div>
 <button class="ghost" data-act="resetRole">Cambiar de rol (no borra los datos)</button><div class="sub ctr">MyGym ${esc(APP_VER)}</div>`}
@@ -12801,6 +12823,9 @@ function segView(){
 <label for="np2">Repite el PIN</label><input id="np2" type="password" inputmode="numeric" autocomplete="off">
 <div class="note">Si olvidas el PIN no hay forma de recuperar los datos. Con 4 dígitos sería fácil adivinarlo, por eso se piden 6 o más.</div>
 <button class="btn" data-act="setPin">${K?'Cambiar PIN':'Activar PIN'}</button>${K?'<button class="ghost" data-act="lockNow">Bloquear ahora</button>':''}</div>`}
+function wodHtml(c){const w=c.wods||[],t=dayNum(),one=(sc,lab)=>{const x=w.filter(y=>y.s===sc).slice(-1)[0];return x?`<div class="card"><div class="nm">${lab}</div><div class="sub">${x.d===t?'Hoy':fmtDay(x.d)}${x.d<t-1?' · puede estar desactualizado':''}</div><div class="wod">${esc(x.tx)}</div></div>`:''};
+  const a=one('g','WOD de '+esc(c.gn)),b=c.tr?one('t','WOD de '+esc(c.trn||'tu entrenador')):'';
+  return`<h2>WOD</h2>${a+b||'<div class="empty">Aún no hay WOD. Cuando el gimnasio lo envíe, pega el código en la casilla de abajo.</div>'}`}
 function socioView(){
   const cs=S.cards;
   let h='';
@@ -12811,13 +12836,20 @@ function socioView(){
 <span class="chip ${ok?(c.exp-t<=7?'warn':'ok'):'bad'}">${ok?'Al día hasta '+fmtDay(c.exp):(c.exp?'Vencida el '+fmtDay(c.exp):'Sin pago')}</span><div class="sub">${esc(c.plan)} · Muéstralo en la puerta. Funciona sin conexión.</div></div>
 <div class="two"><div class="card"><div class="sub">Entradas (30 días)</div><div class="num">${c.att}</div></div><div class="card"><div class="sub">Último pago</div><div class="nm">${c.rc.length?money(c.rc[c.rc.length-1][0])+' · '+fmtDay(c.rc[c.rc.length-1][1]):'—'}</div></div></div>
 <div class="sub">Información actualizada por tu gimnasio el ${fmtDay(dayNum(c.upd*60000))}. Para ver pagos nuevos, importa la tarjeta renovada que te envíe el gimnasio.</div>
+${wodHtml(c)}
 <h2>Mis pagos</h2><div class="list">${c.rc.length?c.rc.slice().reverse().slice(0,8).map(r=>`<div class="row"><div class="grow nm">${money(r[0])} CUP</div><div class="sub">${fmtDay(r[1])}</div></div>`).join(''):'<div class="empty">Sin pagos registrados.</div>'}</div>`}
-  h+=`<h2>${cs.length?'Agregar o renovar tarjeta':'Agregar tu tarjeta'}</h2><div class="card"><textarea id="ct" rows="3" placeholder="Pega aquí el código de tu tarjeta (CG1M...)"></textarea><button class="btn" data-act="addCard">Guardar tarjeta</button>
+  h+=`<h2>${cs.length?'Agregar o renovar tarjeta':'Agregar tu tarjeta'}</h2><div class="card"><textarea id="ct" rows="3" placeholder="Pega aquí el código de tu tarjeta (CG1M...) o de un WOD (CG1W...)"></textarea><button class="btn" data-act="addCard">Guardar tarjeta</button>
 <div class="camBox" id="cb"><video id="cv" muted playsinline></video></div><div class="sub" id="cm"></div><button class="ghost" data-act="camCard">Escanear el QR de la tarjeta</button></div>
 ${cs.length?(c=>`<div class="card"><div class="nm">Mi foto</div><div class="sub">La foto sale en tu tarjeta cuando el gimnasio la acepte y te envíe la tarjeta renovada.</div>${c.pend?`<img class="ph big" alt="" src="${phSrc(c.pend)}"><div class="sub">Pendiente de que el gimnasio la acepte.</div><a class="btn as" target="_blank" rel="noopener" href="${wa('','Mi foto nueva para '+c.gn+':\n\n'+c.ptok)}">Enviar al gimnasio por WhatsApp</a>`:''}<input type="file" id="sf" accept="image/*" capture="user" hidden><button class="ghost" data-act="myPhoto">${c.pend?'Cambiar otra vez':'Cambiar mi foto'}</button></div>`)(cs.find(x=>x.g===UI.cardG)||cs[0]):''}${cs.length?`<button class="ghost" data-act="delCard" data-g="${esc((cs.find(x=>x.g===UI.cardG)||cs[0]).g)}">Quitar esta tarjeta</button>`:''}<button class="ghost" data-act="resetRole">Cambiar de rol</button>`;
-  return h}
+  return h+supportCard()}
 
 /* ---------- lógica de acciones ---------- */
+function importWod(text){const p=parsePayload(text,'CG1W.');if(!p||p[0]!=='w'||p.length<8){toast('Ese código no es un WOD válido');return false}
+  const c=S.cards.find(x=>x.g===p[1]);if(!c){toast('Primero agrega tu tarjeta de ese gimnasio');return false}
+  if(p[2]==='t'&&p[3]!==normCode(c.tr)){toast('Ese WOD es del entrenador '+p[4]+'. Tu entrenador es '+(c.trn||'otro')+'.');return false}
+  if(p[2]==='t'&&!c.tr){toast('No tienes entrenador personal asignado');return false}
+  c.wods=c.wods||[];const k=x=>x.s+'|'+x.d,item={s:p[2],a:p[4],d:p[5],tx:p[6],ts:p[7]},old=c.wods.find(x=>k(x)===k(item));
+  if(old){if(item.ts>=old.ts)Object.assign(old,item)}else c.wods.push(item);c.wods.sort((a,b)=>a.d-b.d);c.wods=c.wods.slice(-8);UI.cardG=p[1];save();UI.flash='WOD guardado';render();return true}
 function importCard(text){
   const p=parsePayload(text,'CG1M.');
   if(!p||p[0]!=='m'||p.length<11){toast('Ese código no es una tarjeta válida');return false}
@@ -12825,7 +12857,7 @@ function importCard(text){
   if(c&&c.m!==p[3]){toast('Esta tarjeta es de '+p[4]+', no tuya. Tu tarjeta de '+c.gn+' es la de '+c.n+'. Si te equivocaste antes, bórrala e importa la correcta.');return false}
   if(!c&&!confirm('Esta tarjeta es de '+p[4]+' ('+p[2]+'). ¿Eres tú?')){toast('Tarjeta no guardada. Pídele al gimnasio la tuya.');return false}
   if(!c){c={g:key,gn:p[2],m:p[3],n:p[4],plan:p[5],exp:0,att:0,rc:[],upd:0,tok:''};S.cards.push(c)}
-  if(p[10]>=c.upd){c.gn=p[2];c.n=p[4];c.plan=p[5];c.exp=p[6];c.att=p[9];c.upd=p[10];c.ph=p[11]||'';c.tok=String(text).trim().replace(/\s+/g,'')}
+  if(p[10]>=c.upd){c.gn=p[2];c.n=p[4];c.plan=p[5];c.exp=p[6];c.att=p[9];c.upd=p[10];c.ph=p[11]||'';c.tr=p[12]||'';c.trn=p[13]||'';c.tok=String(text).trim().replace(/\s+/g,'')}
   if(p[7]>0&&!c.rc.some(r=>r[0]===p[7]&&r[1]===p[8]))c.rc.push([p[7],p[8]]);
   c.rc.sort((a,b)=>a[1]-b[1]);UI.cardG=key;save();return true}
 let lastScan={t:'',ts:0};
@@ -12879,8 +12911,8 @@ const actions={
   newM(){if(!S.plans.length){toast('Crea un plan en Más');return}UI.ph=null;UI.mid=0;render()},
   openM(d){UI.mid=d.id;render()},backM(d){UI.ph=null;UI.mid=d.id||null;render()},editM(d){UI.ph=null;root.innerHTML=shell(memberForm(memberById(d.id)),gestorTabs())},
   saveM(d){const n=val('mn');if(!n){toast('Escribe el nombre');return}
-    if(d.id){const m=memberById(d.id);m.name=n;m.phone=val('mp');m.plan=val('mpl');if(UI.ph!==undefined&&UI.ph!==null)m.ph=UI.ph;UI.mid=m.id}
-    else{const m={id:rid(6),name:n,phone:val('mp'),plan:val('mpl'),exp:0,created:now(),ph:UI.ph||''};S.members.push(m);UI.mid=m.id}
+    if(d.id){const m=memberById(d.id);m.name=n;m.phone=val('mp');m.plan=val('mpl');if($('#mtr'))m.tr=val('mtr');if(UI.ph!==undefined&&UI.ph!==null)m.ph=UI.ph;UI.mid=m.id}
+    else{const m={id:rid(6),name:n,phone:val('mp'),plan:val('mpl'),exp:0,created:now(),ph:UI.ph||'',tr:$('#mtr')?val('mtr'):''};S.members.push(m);UI.mid=m.id}
     UI.ph=null;save();UI.flash='Socio guardado';render()},
   sendAll(){UI.sq=S.members.slice().sort((a,b)=>a.name.localeCompare(b.name,'es')).map(m=>m.id);if(!UI.sq.length){toast('No hay socios');UI.sq=null;return}render()},
   sendOne(){const m=memberById(UI.sq[0]);if(!m)return;window.open(wa('','Tarjeta MyGym de '+m.name+':\n\n'+memberToken(m)),'_blank');UI.sq.shift();if(!UI.sq.length)UI.sq=null;render()},
@@ -12890,6 +12922,15 @@ const actions={
     if(p[1]!==S.gym.id||p[2]!==d.id){toast(p[1]===S.gym.id?'Esa foto es de '+p[3]+', no de este socio':'Esa foto es de otro gimnasio');return}
     UI.ph=p[4];const i=$('#phv');if(i){i.src=phSrc(p[4]);i.hidden=false}toast('Foto lista. Pulsa Guardar para aplicarla.')},
   pickPhoto(){$('#mf').click()},noPhoto(){UI.ph='';const i=$('#phv');if(i)i.hidden=true},
+  addTrainer(){const n=val('tn'),id=normCode(val('tc'));if(!n||id.length!==8){toast('Escribe el nombre y el código de 8 caracteres');return}
+    if(TRS().some(t=>t.id===id)){toast('Ese código ya está');return}TRS().push({id,name:n});save();UI.flash='Entrenador agregado';render()},
+  delTrainer(d){if(!confirm('¿Quitar este entrenador? Sus socios quedan sin entrenador personal.'))return;S.trainers=TRS().filter(t=>t.id!==d.id);S.members.forEach(m=>{if(m.tr===d.id)m.tr=''});save();render()},
+  mkWod(){const tx=val('wt');if(!tx){toast('Escribe el WOD');return}const own=S.mode==='gestor',d=dayNum();
+    const tok='CG1W.'+b64u(enc.encode(JSON.stringify(['w',S.gym.id,own?'g':'t',own?'':normCode(S.dev.code),S.dev.name||'Entrenador',d,tx,Math.floor(now()/60000)])));
+    S.wods=(S.wods||[]).filter(w=>!(w.sc===(own?'g':'t')&&w.d===d));S.wods.push({sc:own?'g':'t',d,tx,ts:now()});S.wods=S.wods.slice(-14);save(true);
+    const msg='WOD de '+S.gym.name+' · '+fmtDay(d)+':\n'+tx+'\n\nPara verlo en MyGym, pega este código en Soy socio:\n'+tok;
+    $('#wodout').innerHTML=`<textarea rows="3" readonly id="wcode">${esc(tok)}</textarea><a class="btn as" target="_blank" rel="noopener" href="${wa('',msg)}">Enviar por WhatsApp</a><button class="ghost" data-act="copyWod">Copiar código</button>`},
+  copyWod(){copyText(val('wcode'))},
   copyDev(){copyText(DEV_CARD)},
   copyTok(d){copyText(memberToken(memberById(d.id)))},
   payFor(d){UI.tab='caja';UI.mid=d.id;render()},
@@ -12941,7 +12982,7 @@ const actions={
   actLic(){const t=val('lc'),p=parseSigned(t,'CG1L.',VENDOR_PK);
     if(!p||p[0]!=='L'){toast('Código no válido');return}if(p[1]!==normCode(S.dev.code)){toast('Ese código es de otro teléfono');return}if(p[2]<dayNum()){toast('Ese código ya venció');return}
     S.lic=t.replace(/\s+/g,'');save();UI.flash='Licencia activada';render()},
-  addCard(){if(importCard(val('ct'))){UI.flash='Tarjeta guardada';render()}else toast('Ese código no es una tarjeta válida')},
+  addCard(){if(val('ct').startsWith('CG1W.')){importWod(val('ct'));return}if(importCard(val('ct'))){UI.flash='Tarjeta guardada';render()}else toast('Ese código no es una tarjeta válida')},
   pickCard(d){UI.cardG=d.g;render()},
   delCard(d){if(confirm('¿Quitar esta tarjeta de este teléfono?')){S.cards=S.cards.filter(c=>c.g!==d.g);UI.cardG=null;save();render()}},
   resetRole(){if(confirm('¿Cambiar de rol? Tus datos no se borran.')){S.mode=null;save();render()}}
