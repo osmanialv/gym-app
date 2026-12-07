@@ -12482,7 +12482,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v16';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v17',SYNC_URL='';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -12599,7 +12599,7 @@ function icsText(){const sc=SCH(),pad=n=>String(n).padStart(2,'0'),d=new Date(),
 const TRS=()=>S.trainers||(S.trainers=[]);
 function supportCard(){return DEV_CARD?`<h2>Apoya el desarrollo</h2><div class="card"><div class="sub">MyGym lo mantiene una sola persona. Si te sirve, puedes colaborar con una transferencia desde Transfermóvil, la cantidad que quieras.</div><div class="mono big2">${esc(DEV_CARD.replace(/(\d{4})(?=\d)/g,'$1 '))}</div>${DEV_NAME?`<div class="sub">A nombre de ${esc(DEV_NAME)}</div>`:''}<button class="btn" data-act="copyDev">Copiar número de tarjeta</button><div class="note">En Transfermóvil: Transferir › A tarjeta › pega el número. Gracias por apoyar.</div></div>`:''}
 function wodCard(){const own=S.mode==='gestor',last=(S.wods||[]).filter(w=>w.sc===(own?'g':'t')).slice(-1)[0];
-  return`<h2>WOD del día</h2><div class="card"><div class="sub">${own?'Lo verán todos tus socios.':'Lo verán los socios que te asignó el dueño.'} Se envía como un código por WhatsApp.</div>${own?'':`<div class="sub">Tu código de entrenador: <b>${esc(S.dev.code)}</b> (pásaselo al dueño).</div>`}<textarea id="wt" rows="4" maxlength="900" placeholder="Ej: 5 rondas: 10 sentadillas, 10 flexiones, 200 m trote">${last&&last.d===dayNum()?esc(last.tx):''}</textarea><button class="btn" data-act="mkWod">Crear código del WOD</button><div id="wodout"></div></div>`}
+  return`<h2>WOD del día</h2><div class="card"><div class="sub">${own?'Lo verán todos tus socios.':'Lo verán los socios que te asignó el dueño.'} Se envía como un código por WhatsApp.</div>${own?'':`<div class="sub">Tu código de entrenador: <b>${esc(S.dev.code)}</b> (pásaselo al dueño).</div>${sBase()&&!S.pass?`<label for="ps">Pase del dueño (para publicar en línea)</label><textarea id="ps" rows="2" placeholder="CG1E..."></textarea><button class="ghost" data-act="savePass">Guardar pase</button>`:''}`}<textarea id="wt" rows="4" maxlength="900" placeholder="Ej: 5 rondas: 10 sentadillas, 10 flexiones, 200 m trote">${last&&last.d===dayNum()?esc(last.tx):''}</textarea><button class="btn" data-act="mkWod">Crear código del WOD</button><div id="wodout"></div></div>`}
 function attChart(){const t=dayNum(),hrs=new Array(24).fill(0),wd=new Array(7).fill(0);let n=0;
   for(const a of S.att){if(dayNum(a.ts)<t-30)continue;const d=new Date(a.ts);hrs[d.getHours()]++;wd[(d.getDay()+6)%7]++;n++}
   if(!n)return'<h2>Asistencia (30 días)</h2><div class="card"><div class="empty">Todavía no hay entradas para mostrar.</div></div>';
@@ -12607,6 +12607,36 @@ function attChart(){const t=dayNum(),hrs=new Array(24).fill(0),wd=new Array(7).f
   const bars=(arr,idx,lab,mx)=>idx.map(i=>`<div class="bc"><div class="bb" style="height:${Math.round(arr[i]/mx*54)+(arr[i]?3:0)}px" title="${arr[i]}"></div><div class="bl">${lab(i)}</div></div>`).join('');
   const pk=hrs.indexOf(mh);
   return`<h2>Asistencia (30 días)</h2><div class="card"><div class="sub">Hora más llena: ${pk}:00 · ${n} entradas</div><div class="bars">${bars(hrs,H,h=>h%3===0?h:'',mh)}</div><div class="sub">Por día de la semana</div><div class="bars">${bars(wd,[0,1,2,3,4,5,6],i=>'LMXJVSD'[i],mw)}</div></div>`}
+/* ---------- sincronización opcional ---------- */
+const sBase=()=>String(window.__SYNC||SYNC_URL||'').replace(/\/+$/,'');
+async function api(path,body){const b=sBase();if(!b)return null;try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),12000);
+  const r=await fetch(b+path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal:ctl.signal}:{signal:ctl.signal});clearTimeout(to);const j=await r.json();return j&&j.ok?j:null}catch(e){return null}}
+const signArr=a=>b64u(nacl.sign.detached(enc.encode(JSON.stringify(a)),unb64u(S.gym.sk)));
+function ownerReq(what,extra,more){const ts=Math.floor(Date.now()/60000);return Object.assign({g:S.gym.id,pk:S.gym.pk,ts,sig:signArr([what,S.gym.id,ts,...(extra||[])])},more||{})}
+const fp=m=>[m.name,m.plan,m.exp,m.ph||'',m.tr||'',S.pay.filter(p=>p.m===m.id).length,attMonth(m.id)].join('|');
+let syncing=false,lastSync=0,kickT=0;
+async function syncOwner(){if(!sBase()||!S.gym||!S.gym.sk)return null;let n=0,ph=0;
+  const ib=await api('/api/inbox',ownerReq('inbox'));
+  if(ib&&ib.photos)for(const x of ib.photos){const m=memberById(x.m);if(m){m.ph=x.ph;ph++}}
+  S.syncH=S.syncH||{};const dirty=S.members.filter(m=>S.syncH[m.id]!==fp(m));
+  for(let i=0;i<dirty.length;i+=40){const ch=dirty.slice(i,i+40),r=await api('/api/cards',ownerReq('cards',[],{cards:ch.map(m=>({m:m.id,tok:memberToken(m)}))}));if(!r)break;ch.forEach(m=>S.syncH[m.id]=fp(m));n+=ch.length}
+  S.sync={last:Date.now(),n,ph};save(true);return{n,ph}}
+function storeWod(c,item){c.wods=c.wods||[];const k=x=>x.s+'|'+x.d,old=c.wods.find(x=>k(x)===k(item));
+  if(old){if(item.ts>=old.ts)Object.assign(old,item)}else c.wods.push(item);c.wods.sort((a,b)=>a.d-b.d);c.wods=c.wods.slice(-8)}
+async function syncSocio(){if(!sBase()||!S.cards.length)return null;const keep=UI.cardG,before=JSON.stringify(S.cards);
+  for(const c of S.cards){
+    if(c.pend&&!c.sent){const r=await api('/api/photo',{g:c.g,m:c.m,ph:c.pend,card:c.tok});if(r)c.sent=true}
+    const r1=await api('/api/card?g='+encodeURIComponent(c.g)+'&m='+encodeURIComponent(c.m));
+    if(r1&&r1.tok){importCard(r1.tok);if(c.pend&&c.ph===c.pend){c.pend=null;c.sent=false}}
+    const r2=await api('/api/wod?g='+encodeURIComponent(c.g)+(c.tr?'&tr='+encodeURIComponent(c.tr):''));
+    if(r2){if(r2.g)storeWod(c,{s:'g',a:r2.g.a,d:r2.g.d,tx:r2.g.tx,ts:r2.g.ts});if(c.tr&&r2.t)storeWod(c,{s:'t',a:r2.t.a,d:r2.t.d,tx:r2.t.tx,ts:r2.t.ts})}}
+  UI.cardG=keep;const chg=before!==JSON.stringify(S.cards);S.sync={last:Date.now()};save(true);return chg?'chg':true}
+async function runSync(force){if(syncing||!S||!S.mode||locked||!sBase()||CRsync()===false&&!force)return;if(!force&&Date.now()-lastSync<5*60e3)return;
+  if(typeof navigator!=='undefined'&&navigator.onLine===false&&!force)return;syncing=true;lastSync=Date.now();
+  try{const r=S.mode==='gestor'?await syncOwner():S.mode==='socio'?await syncSocio():null;if(r&&(r==='chg'||r.ph)&&!UI.sub&&(S.mode==='socio'||UI.tab==='hoy'||UI.tab==='socios'))render();return r}finally{syncing=false}}
+const CRsync=()=>true;
+function kickSync(){clearTimeout(kickT);kickT=setTimeout(()=>{lastSync=0;runSync()},1500)}
+const syncCard=()=>sBase()?`<h2>Sincronización</h2><div class="card"><div class="sub">${S.sync&&S.sync.last?'Última vez: '+fmtDay(dayNum(S.sync.last))+' '+fmtTime(S.sync.last):'Todavía no se ha sincronizado'}. Con internet, la app envía y recibe tarjetas, fotos y WOD sola.</div><button class="ghost" data-act="syncNow">Sincronizar ahora</button></div>`:''
 function bakStatus(){const lb=S.lastBak;if(!lb)return{k:'bad',t:'Todavía no has guardado ninguna copia'};
   const d=Math.floor((now()-lb)/864e5);return{k:d>7?'bad':d>3?'warn':'ok',t:'Última copia: '+fmtDay(dayNum(lb))+', '+fmtTime(lb)+(S.lastBakKind==='auto'?' (automática)':' (manual)')}}
 function lockNow(){if(!K)return;persistQ.then(()=>{ENV=readStore();S=null;K=null;locked=true;stopCam();render()})}
@@ -12656,7 +12686,7 @@ function render(){
   if(S.mode&&!K)h+=forcePinView();
   root.innerHTML=h;
   if(UI.flash){toast(UI.flash);UI.flash=''}
-  after();autoRates();armNotif();
+  after();autoRates();armNotif();runSync();
 }
 function head(){
   let name=S.gym?S.gym.name:'MyGym',sub={gestor:'Gestor',puerta:'Modo puerta · '+esc(S.dev.name||''),socio:'Socio'}[S.mode]||'';
@@ -12783,7 +12813,8 @@ function masView(){const l=licInfo();
   return`<h2>Código del gimnasio</h2><div class="card"><div class="sub">Para que un entrenador use el modo puerta: que escanee este QR o pegue el código.</div><div class="qr">${qrSvg(gymCode(),200)}</div><button class="ghost" data-act="copyGC">Copiar código</button></div>
 <h2>Resumen de un entrenador</h2><div class="card"><textarea id="si" rows="3" placeholder="Pega aquí el resumen (CG1R...)"></textarea><button class="btn" data-act="impSum">Importar entradas</button></div>
 <h2>Planes</h2><div class="card">${S.plans.map(p=>`<div class="planRow" data-pid="${p.id}"><input class="pn" value="${esc(p.name)}" aria-label="Nombre del plan"><input class="pp" type="number" inputmode="decimal" value="${p.price}" aria-label="Precio"><select class="pc" aria-label="Moneda">${CURS.map(c=>`<option ${(p.cur||'CUP')===c?'selected':''}>${c}</option>`).join('')}</select><input class="pd" type="number" inputmode="numeric" value="${p.days}" aria-label="Días"><button class="del" data-act="delPlan" data-id="${p.id}" aria-label="Eliminar plan ${esc(p.name)}">×</button></div>`).join('')}<div class="sub">Nombre · precio · moneda · días de duración</div><button class="btn" data-act="savePlans">Guardar planes</button><button class="ghost" data-act="addPlan">Agregar plan</button></div>
-<h2>Entrenadores</h2><div class="card">${TRS().length?TRS().map(t=>`<div class="row"><div class="grow"><div class="nm">${esc(t.name)}</div><div class="s">${esc(t.id)} · ${S.members.filter(m=>m.tr===t.id).length} socios</div></div><button class="del" data-act="delTrainer" data-id="${esc(t.id)}" aria-label="Quitar entrenador">×</button></div>`).join(''):'<div class="sub">Aún no hay entrenadores. Cada entrenador te pasa su código (aparece en su modo puerta).</div>'}
+${syncCard()}
+<h2>Entrenadores</h2><div class="card">${TRS().length?TRS().map(t=>`<div class="row"><div class="grow"><div class="nm">${esc(t.name)}</div><div class="s">${esc(t.id)} · ${S.members.filter(m=>m.tr===t.id).length} socios</div><div id="pass_${esc(t.id)}"></div></div><button class="ghost small" data-act="passFor" data-id="${esc(t.id)}">Pase</button><button class="del" data-act="delTrainer" data-id="${esc(t.id)}" aria-label="Quitar entrenador">×</button></div>`).join(''):'<div class="sub">Aún no hay entrenadores. Cada entrenador te pasa su código (aparece en su modo puerta).</div>'}
 <label for="tn">Nombre del entrenador</label><input id="tn" autocomplete="off"><label for="tc">Código del entrenador</label><input id="tc" autocapitalize="characters" autocomplete="off" placeholder="7K4M-92QX"><button class="btn" data-act="addTrainer">Agregar entrenador</button></div>
 <h2>Horario y avisos</h2><div class="card"><div class="two2"><div><label for="so">Abre a las</label><input id="so" type="time" value="${SCH().o}"></div><div><label for="sc">Cierra a las</label><input id="sc" type="time" value="${SCH().c}"></div></div>
 <div class="sub">Te avisamos para guardar la copia a media jornada y al cerrar.</div>
@@ -12841,15 +12872,14 @@ ${wodHtml(c)}
   h+=`<h2>${cs.length?'Agregar o renovar tarjeta':'Agregar tu tarjeta'}</h2><div class="card"><textarea id="ct" rows="3" placeholder="Pega aquí el código de tu tarjeta (CG1M...) o de un WOD (CG1W...)"></textarea><button class="btn" data-act="addCard">Guardar tarjeta</button>
 <div class="camBox" id="cb"><video id="cv" muted playsinline></video></div><div class="sub" id="cm"></div><button class="ghost" data-act="camCard">Escanear el QR de la tarjeta</button></div>
 ${cs.length?(c=>`<div class="card"><div class="nm">Mi foto</div><div class="sub">La foto sale en tu tarjeta cuando el gimnasio la acepte y te envíe la tarjeta renovada.</div>${c.pend?`<img class="ph big" alt="" src="${phSrc(c.pend)}"><div class="sub">Pendiente de que el gimnasio la acepte.</div><a class="btn as" target="_blank" rel="noopener" href="${wa('','Mi foto nueva para '+c.gn+':\n\n'+c.ptok)}">Enviar al gimnasio por WhatsApp</a>`:''}<input type="file" id="sf" accept="image/*" capture="user" hidden><button class="ghost" data-act="myPhoto">${c.pend?'Cambiar otra vez':'Cambiar mi foto'}</button></div>`)(cs.find(x=>x.g===UI.cardG)||cs[0]):''}${cs.length?`<button class="ghost" data-act="delCard" data-g="${esc((cs.find(x=>x.g===UI.cardG)||cs[0]).g)}">Quitar esta tarjeta</button>`:''}<button class="ghost" data-act="resetRole">Cambiar de rol</button>`;
-  return h+supportCard()}
+  return h+syncCard()+supportCard()}
 
 /* ---------- lógica de acciones ---------- */
 function importWod(text){const p=parsePayload(text,'CG1W.');if(!p||p[0]!=='w'||p.length<8){toast('Ese código no es un WOD válido');return false}
   const c=S.cards.find(x=>x.g===p[1]);if(!c){toast('Primero agrega tu tarjeta de ese gimnasio');return false}
   if(p[2]==='t'&&p[3]!==normCode(c.tr)){toast('Ese WOD es del entrenador '+p[4]+'. Tu entrenador es '+(c.trn||'otro')+'.');return false}
   if(p[2]==='t'&&!c.tr){toast('No tienes entrenador personal asignado');return false}
-  c.wods=c.wods||[];const k=x=>x.s+'|'+x.d,item={s:p[2],a:p[4],d:p[5],tx:p[6],ts:p[7]},old=c.wods.find(x=>k(x)===k(item));
-  if(old){if(item.ts>=old.ts)Object.assign(old,item)}else c.wods.push(item);c.wods.sort((a,b)=>a.d-b.d);c.wods=c.wods.slice(-8);UI.cardG=p[1];save();UI.flash='WOD guardado';render();return true}
+  storeWod(c,{s:p[2],a:p[4],d:p[5],tx:p[6],ts:p[7]});UI.cardG=p[1];save();UI.flash='WOD guardado';render();return true}
 function importCard(text){
   const p=parsePayload(text,'CG1M.');
   if(!p||p[0]!=='m'||p.length<11){toast('Ese código no es una tarjeta válida');return false}
@@ -12913,7 +12943,7 @@ const actions={
   saveM(d){const n=val('mn');if(!n){toast('Escribe el nombre');return}
     if(d.id){const m=memberById(d.id);m.name=n;m.phone=val('mp');m.plan=val('mpl');if($('#mtr'))m.tr=val('mtr');if(UI.ph!==undefined&&UI.ph!==null)m.ph=UI.ph;UI.mid=m.id}
     else{const m={id:rid(6),name:n,phone:val('mp'),plan:val('mpl'),exp:0,created:now(),ph:UI.ph||'',tr:$('#mtr')?val('mtr'):''};S.members.push(m);UI.mid=m.id}
-    UI.ph=null;save();UI.flash='Socio guardado';render()},
+    UI.ph=null;save();kickSync();UI.flash='Socio guardado';render()},
   sendAll(){UI.sq=S.members.slice().sort((a,b)=>a.name.localeCompare(b.name,'es')).map(m=>m.id);if(!UI.sq.length){toast('No hay socios');UI.sq=null;return}render()},
   sendOne(){const m=memberById(UI.sq[0]);if(!m)return;window.open(wa('','Tarjeta MyGym de '+m.name+':\n\n'+memberToken(m)),'_blank');UI.sq.shift();if(!UI.sq.length)UI.sq=null;render()},
   skipOne(){UI.sq.shift();if(!UI.sq.length)UI.sq=null;render()},stopSend(){UI.sq=null;render()},
@@ -12922,14 +12952,22 @@ const actions={
     if(p[1]!==S.gym.id||p[2]!==d.id){toast(p[1]===S.gym.id?'Esa foto es de '+p[3]+', no de este socio':'Esa foto es de otro gimnasio');return}
     UI.ph=p[4];const i=$('#phv');if(i){i.src=phSrc(p[4]);i.hidden=false}toast('Foto lista. Pulsa Guardar para aplicarla.')},
   pickPhoto(){$('#mf').click()},noPhoto(){UI.ph='';const i=$('#phv');if(i)i.hidden=true},
+  async syncNow(){toast('Sincronizando…');const r=await runSync(true);toast(r?'Sincronizado':'No se pudo conectar. Inténtalo con internet.')},
+  passFor(d){const t=TRS().find(x=>x.id===d.id);if(!t)return;const tok=signTok('CG1E.',['e',S.gym.id,t.id,t.name],S.gym.sk);
+    const el=$('#pass_'+d.id);if(el)el.innerHTML=`<textarea rows="3" readonly>${esc(tok)}</textarea><a class="btn as" target="_blank" rel="noopener" href="${wa('','Pase de entrenador de '+S.gym.name+' para '+t.name+'. En MyGym › modo puerta, pega este código en «Pase del dueño»:\n\n'+tok)}">Enviar por WhatsApp</a>`},
+  savePass(){const t=val('ps'),p=parseSigned(t,'CG1E.',S.gym.pk);if(!p||p[0]!=='e'||p[1]!==S.gym.id||p[2]!==normCode(S.dev.code)){toast('Ese pase no es válido para este teléfono');return}S.pass=t.replace(/\s+/g,'');save();UI.flash='Pase guardado';render()},
   addTrainer(){const n=val('tn'),id=normCode(val('tc'));if(!n||id.length!==8){toast('Escribe el nombre y el código de 8 caracteres');return}
     if(TRS().some(t=>t.id===id)){toast('Ese código ya está');return}TRS().push({id,name:n});save();UI.flash='Entrenador agregado';render()},
   delTrainer(d){if(!confirm('¿Quitar este entrenador? Sus socios quedan sin entrenador personal.'))return;S.trainers=TRS().filter(t=>t.id!==d.id);S.members.forEach(m=>{if(m.tr===d.id)m.tr=''});save();render()},
-  mkWod(){const tx=val('wt');if(!tx){toast('Escribe el WOD');return}const own=S.mode==='gestor',d=dayNum();
+  async mkWod(){const tx=val('wt');if(!tx){toast('Escribe el WOD');return}const own=S.mode==='gestor',d=dayNum();
     const tok='CG1W.'+b64u(enc.encode(JSON.stringify(['w',S.gym.id,own?'g':'t',own?'':normCode(S.dev.code),S.dev.name||'Entrenador',d,tx,Math.floor(now()/60000)])));
     S.wods=(S.wods||[]).filter(w=>!(w.sc===(own?'g':'t')&&w.d===d));S.wods.push({sc:own?'g':'t',d,tx,ts:now()});S.wods=S.wods.slice(-14);save(true);
     const msg='WOD de '+S.gym.name+' · '+fmtDay(d)+':\n'+tx+'\n\nPara verlo en MyGym, pega este código en Soy socio:\n'+tok;
-    $('#wodout').innerHTML=`<textarea rows="3" readonly id="wcode">${esc(tok)}</textarea><a class="btn as" target="_blank" rel="noopener" href="${wa('',msg)}">Enviar por WhatsApp</a><button class="ghost" data-act="copyWod">Copiar código</button>`},
+    $('#wodout').innerHTML=`<textarea rows="3" readonly id="wcode">${esc(tok)}</textarea><a class="btn as" target="_blank" rel="noopener" href="${wa('',msg)}">Enviar por WhatsApp</a><button class="ghost" data-act="copyWod">Copiar código</button><div class="sub" id="wst"></div>`;
+    if(sBase()){const ts=Math.floor(Date.now()/60000);let r=null;
+      if(own)r=await api('/api/wod',ownerReq('wod',[d,tx],{sc:'g',d,tx,a:S.dev.name}));
+      else if(S.pass)r=await api('/api/wod',{g:S.gym.id,sc:'t',d,tx,ts,pass:S.pass});
+      const e=$('#wst');if(e)e.textContent=r?'Publicado en línea: los socios lo recibirán al abrir la app con internet.':(own||S.pass?'Sin conexión: envía el código por WhatsApp.':'Para publicar en línea necesitas el pase del dueño. Mientras, envía el código.')}},
   copyWod(){copyText(val('wcode'))},
   copyDev(){copyText(DEV_CARD)},
   copyTok(d){copyText(memberToken(memberById(d.id)))},
@@ -12940,7 +12978,7 @@ const actions={
     if(cur!=='CUP'&&!rateOf(cur)){toast('Primero pon la tasa de '+cur+' en Más');return}
     const amt=Math.round(toCUP(o,cur)),t=dayNum();m.exp=Math.max(t,m.exp)+p.days;m.plan=p.id;
     const rec={id:rid(6),m:m.id,amt,meth,ts:now(),plan:p.id};if(cur!=='CUP'){rec.cur=cur;rec.o=o;rec.r=rateOf(cur)}
-    S.pay.push(rec);save();
+    S.pay.push(rec);save();kickSync();
     UI.tab='socios';UI.mid=m.id;UI.flash='Cobro registrado. Envía la tarjeta renovada al socio.';render()},
   saveCur(){const c=CR();c.r.USD=parseFloat(val('rU'))||0;c.r.EUR=parseFloat(val('rE'))||0;c.dest.CUP=val('dC');c.dest.USD=val('dU');c.dest.EUR=val('dE');c.tok=val('tk');const au=$('#au');if(au)c.auto=au.checked;save();UI.flash='Monedas guardadas';render()},
   saveSch(){S.sch={o:val('so')||'08:00',c:val('sc')||'20:00'};save();armNotif();UI.flash='Horario guardado';render()},
@@ -13013,7 +13051,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S&&S.mode==='gestor'&&!locked&&UI.tab==='hoy'&&!UI.sub&&dueSlot())render();if(document.hidden)hiddenAt=Date.now();else if(K&&hiddenAt&&Date.now()-hiddenAt>120000)lockNow()});
 function after(){}
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-window.__cg={pixEnc,phSrc,applyRate,get S(){return S},get K(){return K},get locked(){return locked},BK,writeBak,serialize,lockNow,persist:()=>persistQ,render,actions,doorScan,licInfo,memberToken,importCard,UI,gymCode,dayNum};
+window.__cg={runSync,pixEnc,phSrc,applyRate,get S(){return S},get K(){return K},get locked(){return locked},BK,writeBak,serialize,lockNow,persist:()=>persistQ,render,actions,doorScan,licInfo,memberToken,importCard,UI,gymCode,dayNum};
 if(!locked)loadHandle();
 render();
 })();
