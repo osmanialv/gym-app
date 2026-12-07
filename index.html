@@ -100,6 +100,7 @@ nav.hid{transform:translateY(110%)}
 .dayRow{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #ECE9E2}.dayRow input[type=time]{width:92px;padding:6px}.dchk{display:flex;align-items:center;gap:8px;margin:0;font-weight:600}.dchk input{width:20px;height:20px}
 .hrs{white-space:pre-line;font-size:14px;line-height:1.6}.evc.off{opacity:.55}.evh{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .fld2{display:flex;gap:10px;align-items:flex-start}.fld2>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}.fld2 input{min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;height:48px;text-align:left}
+.fld2 label{white-space:nowrap;margin:0;line-height:16px;height:16px}.fld2 input{display:block;width:100%;height:48px;line-height:24px;padding:0 12px;text-align:left}.fld2 input::-webkit-date-and-time-value{text-align:left;margin:0;min-height:24px}.fld2>div{gap:6px}
 </style>
 </head>
 <body>
@@ -12508,7 +12509,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v30';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v31';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -12676,7 +12677,7 @@ function eventsView(){const t=dayNum(),l=EVS().slice().sort((a,b)=>a.d-b.d);
   return`<div class="page"><button class="ghost" data-act="evtBack">← Volver</button><h2>Eventos del gimnasio</h2>
 <div class="card"><div class="sub">Crea los eventos, toca "Compartir eventos" y manda el QR al grupo. Al escanearlo, cada socio recibe la lista completa y se actualiza sola.</div>
 <label for="ev_t">Nombre del evento</label><input id="ev_t" maxlength="60" placeholder="Ej. Competencia de CrossFit">
-<div class="fld2"><div><label for="ev_d">Fecha</label><input id="ev_d" type="date" value="${isoDay(t)}"></div><div><label for="ev_d2">Hasta (si dura varios días)</label><input id="ev_d2" type="date"></div></div>
+<div class="fld2"><div><label for="ev_d">Fecha</label><input id="ev_d" type="date" value="${isoDay(t)}"></div><div><label for="ev_d2">Hasta (opcional)</label><input id="ev_d2" type="date"></div></div>
 <div class="fld2"><div><label for="ev_s">Hora de inicio</label><input id="ev_s" type="time"></div><div><label for="ev_e">Hora de fin</label><input id="ev_e" type="time"></div></div>
 <label for="ev_p">Lugar</label><input id="ev_p" maxlength="80" placeholder="Ej. En el gimnasio, o parque…">
 <label for="ev_x">Detalles</label><textarea id="ev_x" rows="3" maxlength="240" placeholder="Qué se hace, precio, qué llevar…"></textarea>
