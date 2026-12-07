@@ -12485,7 +12485,7 @@ function mkDevCode(){const al='ABCDEFGHJKMNPQRSTUVWXYZ23456789',a=new Uint8Array
 const normCode=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 
 /* ---------- estado ---------- */
-function fresh(){return{v:1,mode:null,dev:{name:'',code:mkDevCode()},gym:null,members:[],plans:[],pay:[],att:[],cards:[],lic:null,first:0,seen:0,cur:{r:{USD:0,EUR:0},auto:false,tok:'',upd:0,stamp:0,dest:{CUP:'',USD:'',EUR:''}}}}
+function fresh(){return{v:1,mode:null,dev:{name:'',code:mkDevCode()},gym:null,members:[],plans:[],pay:[],att:[],cards:[],lic:null,first:0,seen:0,sch:{o:'08:00',c:'20:00'},cur:{r:{USD:0,EUR:0},auto:false,tok:'',upd:0,stamp:0,dest:{CUP:'',USD:'',EUR:''}}}}
 let storageOK=true,ENV=null,locked=false,K=null,hiddenAt=0;
 function readStore(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
 let S=null;
@@ -12556,7 +12556,7 @@ function qrSvg(text,px){const q=qrcode(0,'L');q.addData(text);q.make();const n=q
   return`<svg viewBox="-2 -2 ${n+4} ${n+4}" width="${px}" height="${px}" shape-rendering="crispEdges" role="img" aria-label="Código QR"><rect x="-2" y="-2" width="${n+4}" height="${n+4}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`}
 function toast(t){const e=$('#toast');e.textContent=t;e.className='show';clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',2600)}
 async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copiado')}catch(x){toast('No se pudo copiar')}a.remove()}}
-async function download(name,text){const f=new File([text],name,{type:'application/json'});
+async function download(name,text,type){const f=new File([text],name,{type:type||'application/json'});
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name});return true}catch(e){return false}}
   const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}
 const val=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
@@ -12577,6 +12577,17 @@ async function writeBak(){
     S.lastBak=Date.now();S.lastBakKind='auto';BK.perm='ok';BK.err='';save(true);refreshBakUI();return true
   }catch(e){BK.err=String((e&&e.name)||e);BK.perm='ask';refreshBakUI();return false}}
 function scheduleBackup(){if(!BK.handle||BK.perm!=='ok'||!S||!K||S.mode!=='gestor')return;clearTimeout(bakT);bakT=setTimeout(writeBak,4000)}
+const SCH=()=>{if(!S.sch)S.sch={o:'08:00',c:'20:00'};return S.sch};
+const hm=t=>{const d=new Date(),a=String(t||'').split(':');d.setHours(+a[0]||0,+a[1]||0,0,0);return d.getTime()};
+function slots(){const sc=SCH(),o=hm(sc.o),c=hm(sc.c);return[{t:o+Math.max(0,c-o)/2,n:'a media jornada'},{t:c,n:'al cerrar'}]}
+function dueSlot(){const n=Date.now(),lb=S.lastBak||0;let r=null;for(const x of slots())if(n>=x.t&&lb<x.t)r=x;return r}
+let notTimers=[];
+function armNotif(){notTimers.forEach(clearTimeout);notTimers=[];if(!S||S.mode!=='gestor'||!('Notification' in window)||Notification.permission!=='granted')return;
+  for(const x of slots()){const w=x.t-Date.now();if(w>0&&w<864e5)notTimers.push(setTimeout(async()=>{if((S.lastBak||0)>=x.t)return;const t='Es hora de guardar la copia de seguridad';
+    try{const reg=await navigator.serviceWorker.getRegistration();if(reg)reg.showNotification('MyGym',{body:t,tag:'bak'});else new Notification('MyGym',{body:t})}catch(e){}},w))}}
+function icsText(){const sc=SCH(),pad=n=>String(n).padStart(2,'0'),d=new Date(),ymd=''+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate());
+  const ev=(id,t,txt)=>{const x=new Date(t);return['BEGIN:VEVENT','UID:mygym-'+id+'@mygym','DTSTAMP:'+ymd+'T000000','DTSTART:'+ymd+'T'+pad(x.getHours())+pad(x.getMinutes())+'00','DURATION:PT10M','RRULE:FREQ=DAILY','SUMMARY:'+txt,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+txt,'TRIGGER:PT0S','END:VALARM','END:VEVENT']};
+  const sl=slots();return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MyGym//ES',...ev('mid',sl[0].t,'MyGym: guardar copia de seguridad (media jornada)'),...ev('end',sl[1].t,'MyGym: guardar copia de seguridad (cierre)'),'END:VCALENDAR'].join('\r\n')}
 function bakStatus(){const lb=S.lastBak;if(!lb)return{k:'bad',t:'Todavía no has guardado ninguna copia'};
   const d=Math.floor((now()-lb)/864e5);return{k:d>7?'bad':d>3?'warn':'ok',t:'Última copia: '+fmtDay(dayNum(lb))+', '+fmtTime(lb)+(S.lastBakKind==='auto'?' (automática)':' (manual)')}}
 function lockNow(){if(!K)return;persistQ.then(()=>{ENV=readStore();S=null;K=null;locked=true;stopCam();render()})}
@@ -12626,7 +12637,7 @@ function render(){
   if(S.mode&&!K)h+=forcePinView();
   root.innerHTML=h;
   if(UI.flash){toast(UI.flash);UI.flash=''}
-  after();autoRates();
+  after();autoRates();armNotif();
 }
 function head(){
   let name=S.gym?S.gym.name:'MyGym',sub={gestor:'Gestor',puerta:'Modo puerta · '+esc(S.dev.name||''),socio:'Socio'}[S.mode]||'';
@@ -12646,11 +12657,14 @@ function roleView(){return`<div class="page"><header><div><h1>MyGym</h1><div cla
 <button class="big" data-act="roleG"><b>Soy dueño o gestor</b><span>Creo el gimnasio, cobro y emito las tarjetas</span></button>
 <button class="big" data-act="roleP"><b>Soy entrenador (puerta)</b><span>Escaneo las entradas y envío el resumen al dueño</span></button>
 <button class="big" data-act="roleS"><b>Soy socio</b><span>Guardo mi tarjeta con QR de uno o más gimnasios</span></button>
+<input type="file" id="bf" accept=".json,application/json" hidden><button class="ghost" data-act="impBak">Cargar una copia de seguridad</button>
 <div class="note">Instalar en iPhone: Safari › Compartir › Añadir a pantalla de inicio. En Android: menú ⋮ › Instalar app.</div></div>`}
 function roleForm(kind){
   if(kind==='G')return`<div class="page"><header><div><h1>Crear gimnasio</h1></div></header>
 <label for="gn">Nombre del gimnasio</label><input id="gn" placeholder="Gym Central" autocomplete="off">
 <label for="dn">Tu nombre</label><input id="dn" placeholder="Nombre del dueño" autocomplete="off">
+<div class="two2"><div><label for="ho">Abre a las</label><input id="ho" type="time" value="08:00"></div><div><label for="hc">Cierra a las</label><input id="hc" type="time" value="20:00"></div></div>
+<div class="note">La app te recordará guardar la copia a media jornada y al cerrar.</div>
 <button class="btn" data-act="mkGym">Crear gimnasio</button><button class="ghost" data-act="roleBack">Volver</button></div>`;
   if(kind==='P')return`<div class="page"><header><div><h1>Modo puerta</h1></div></header>
 <label for="dn">Tu nombre</label><input id="dn" placeholder="Nombre del entrenador" autocomplete="off">
@@ -12679,7 +12693,8 @@ function hoyView(){
   const bk=bakStatus(),needPerm=!!K&&!!BK.handle&&BK.perm!=='ok',showBak=S.members.length>0&&(bk.k==='bad'||needPerm);
   const bakBanner=showBak?`<div class="card"><div class="nm">${needPerm?'Falta tu permiso para la copia automática':'Hace tiempo que no guardas una copia'}</div><div class="sub">${esc(bk.t)}</div><button class="btn" data-act="${needPerm?'reBak':'expBak'}">${needPerm?'Reactivar copia automática':'Guardar copia ahora'}</button></div>`:'';
   const pinBanner=!K?`<div class="card"><div class="nm">Activa tu PIN</div><div class="sub">Tus datos y copias todavía no están cifrados. Con el PIN nadie que tenga el teléfono o el fichero puede leerlos.</div><button class="btn" data-act="seg">Activar PIN</button></div>`:'';
-  return`${pinBanner}${bakBanner}<div class="okbar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>Funciona sin conexión · datos guardados en este teléfono</div>
+  const ds=dueSlot(),dueBanner=ds?`<div class="card"><div class="nm">Toca guardar la copia (${ds.n})</div><div class="sub">${esc(bk.t)}</div><button class="btn" data-act="expBak">Guardar copia ahora</button></div>`:'';
+  return`${pinBanner}${dueBanner}${bakBanner}<div class="okbar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>Funciona sin conexión · datos guardados en este teléfono</div>
 <div class="two"><div class="card grow2"><div class="sub">Caja de hoy</div><div class="num">${money(tot)} <small>CUP</small></div><div class="sub">Efectivo ${money(ef)} · Transf. ${money(tot-ef)}</div></div>
 <div class="card"><div class="sub">Entraron hoy</div><div class="num">${hoyAtt}</div><div class="sub">de ${S.members.length} ${S.members.length===1?'socio':'socios'}</div></div></div>
 <h2>Vencen esta semana <span class="cnt warnT">${ven.length}</span></h2>
@@ -12735,6 +12750,9 @@ function masView(){const l=licInfo();
   return`<h2>Código del gimnasio</h2><div class="card"><div class="sub">Para que un entrenador use el modo puerta: que escanee este QR o pegue el código.</div><div class="qr">${qrSvg(gymCode(),200)}</div><button class="ghost" data-act="copyGC">Copiar código</button></div>
 <h2>Resumen de un entrenador</h2><div class="card"><textarea id="si" rows="3" placeholder="Pega aquí el resumen (CG1R...)"></textarea><button class="btn" data-act="impSum">Importar entradas</button></div>
 <h2>Planes</h2><div class="card">${S.plans.map(p=>`<div class="planRow" data-pid="${p.id}"><input class="pn" value="${esc(p.name)}" aria-label="Nombre del plan"><input class="pp" type="number" inputmode="decimal" value="${p.price}" aria-label="Precio"><select class="pc" aria-label="Moneda">${CURS.map(c=>`<option ${(p.cur||'CUP')===c?'selected':''}>${c}</option>`).join('')}</select><input class="pd" type="number" inputmode="numeric" value="${p.days}" aria-label="Días"><button class="del" data-act="delPlan" data-id="${p.id}" aria-label="Eliminar plan ${esc(p.name)}">×</button></div>`).join('')}<div class="sub">Nombre · precio · moneda · días de duración</div><button class="btn" data-act="savePlans">Guardar planes</button><button class="ghost" data-act="addPlan">Agregar plan</button></div>
+<h2>Horario y avisos</h2><div class="card"><div class="two2"><div><label for="so">Abre a las</label><input id="so" type="time" value="${SCH().o}"></div><div><label for="sc">Cierra a las</label><input id="sc" type="time" value="${SCH().c}"></div></div>
+<div class="sub">Te avisamos para guardar la copia a media jornada y al cerrar.</div>
+<button class="btn" data-act="saveSch">Guardar horario</button><button class="ghost" data-act="notifOn">Activar avisos en este teléfono</button><button class="ghost" data-act="icsCal">Añadir recordatorios al calendario</button></div>
 <h2>Monedas y tasas</h2><div class="card"><div class="sub">Cuántos CUP vale 1 de cada moneda. Un plan de 15 USD con tasa 980 se cobra 14 700 CUP.</div>
 <label for="rU">1 USD = ... CUP</label><input id="rU" type="number" inputmode="decimal" value="${CR().r.USD||''}">
 <label for="rE">1 EUR = ... CUP</label><input id="rE" type="number" inputmode="decimal" value="${CR().r.EUR||''}">
@@ -12822,7 +12840,7 @@ const actions={
   async forcePin(){if(!await newPin())return;save();await persistQ;UI.flash='PIN activado';render()},roleBack(){render()},
   async mkGym(){const n=val('gn'),d=val('dn');if(!n){toast('Escribe el nombre del gimnasio');return}
     const kp=nacl.sign.keyPair(),pk=b64u(kp.publicKey);
-    S.gym={id:pk.slice(0,8),name:n,pk,sk:b64u(kp.secretKey)};S.dev.name=d||'Dueño';S.mode='gestor';S.first=dayNum();S.plans=[{id:'p1',name:'Mensual',price:0,days:30,cur:'CUP'}];UI.tab='mas';save();render()},
+    S.gym={id:pk.slice(0,8),name:n,pk,sk:b64u(kp.secretKey)};S.dev.name=d||'Dueño';S.mode='gestor';S.sch={o:val('ho')||'08:00',c:val('hc')||'20:00'};S.first=dayNum();S.plans=[{id:'p1',name:'Mensual',price:0,days:30,cur:'CUP'}];UI.tab='mas';save();render()},
   async mkPuerta(){const n=val('dn'),g=parsePayload(val('gc'),'CG1G.');if(!n){toast('Escribe tu nombre');return}
     if(!g||g.length<2){toast('Código del gimnasio no válido');return}
     S.gym={id:g[1].slice(0,8),name:g[0],pk:g[1]};S.dev.name=n;S.mode='puerta';save();await persistQ;render()},
@@ -12857,6 +12875,10 @@ const actions={
     S.pay.push(rec);save();
     UI.tab='socios';UI.mid=m.id;UI.flash='Cobro registrado. Envía la tarjeta renovada al socio.';render()},
   saveCur(){const c=CR();c.r.USD=parseFloat(val('rU'))||0;c.r.EUR=parseFloat(val('rE'))||0;c.dest.CUP=val('dC');c.dest.USD=val('dU');c.dest.EUR=val('dE');c.tok=val('tk');const au=$('#au');if(au)c.auto=au.checked;save();UI.flash='Monedas guardadas';render()},
+  saveSch(){S.sch={o:val('so')||'08:00',c:val('sc')||'20:00'};save();armNotif();UI.flash='Horario guardado';render()},
+  async notifOn(){if(!('Notification' in window)){toast('Este teléfono no permite avisos aquí. Usa el calendario.');return}
+    const r=await Notification.requestPermission();if(r==='granted'){armNotif();toast('Avisos activados mientras la app esté abierta')}else toast('No se dieron permisos. Usa el calendario.')},
+  async icsCal(){await download('mygym-recordatorios.ics',icsText(),'text/calendar')},
   impRate(){const r=applyRate(val('rt'));if(r===1){save();UI.flash='Tasa actualizada';render()}else toast(r===2?'Ese código es más viejo que la tasa actual':'Código de tasa no válido')},
   async fetchRates(){actions.saveCur();const c=CR();if(!c.tok){toast('Pon tu token de elTOQUE o escribe la tasa a mano');return}
     try{const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),12000);
@@ -12910,7 +12932,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{if(e.target.id==='ca_')calcPay()});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='pin')actions.unlock();if(e.target.id==='rpin')actions.restoreEnc()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(K&&hiddenAt&&Date.now()-hiddenAt>120000)lockNow()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S&&S.mode==='gestor'&&!locked&&UI.tab==='hoy'&&!UI.sub&&dueSlot())render();if(document.hidden)hiddenAt=Date.now();else if(K&&hiddenAt&&Date.now()-hiddenAt>120000)lockNow()});
 function after(){}
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 window.__cg={applyRate,get S(){return S},get K(){return K},get locked(){return locked},BK,writeBak,serialize,lockNow,persist:()=>persistQ,render,actions,doorScan,licInfo,memberToken,importCard,UI,gymCode,dayNum};
