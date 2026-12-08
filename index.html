@@ -12509,7 +12509,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v1.032';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v1.033',DEV_PHONE='';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -12562,7 +12562,7 @@ function parsePayload(text,prefix){try{text=String(text).trim().replace(/\s+/g,'
 /* ---------- licencia ---------- */
 function licInfo(){
   const t=dayNum();
-  if(S.lic){const p=parseSigned(S.lic,'CG1L.',VENDOR_PK);if(p&&p[0]==='L'&&p[1]===normCode(S.dev.code)&&p[2]>=t)return{ok:true,days:p[2]-t,trial:false}}
+  if(S.lic){const p=parseSigned(S.lic,'CG1L.',VENDOR_PK);if(p&&p[0]==='L'&&p[1]===normCode(S.dev.code)&&p[2]>=t)return{ok:true,days:p[2]-t,trial:false,exp:p[2],plan:p[3]||'',who:p[4]||'',ref:p[5]||''}}
   if(S.first){const r=S.first+30-t;if(r>=0)return{ok:true,days:r,trial:true}}
   return{ok:false}
 }
@@ -12801,6 +12801,7 @@ function roleForm(kind){
   if(kind==='G')return`<div class="page"><header><div><h1>Crear gimnasio</h1></div></header>
 <label for="gn">Nombre del gimnasio</label><input id="gn" placeholder="Gym Central" autocomplete="off">
 <label for="dn">Tu nombre</label><input id="dn" placeholder="Nombre del dueño" autocomplete="off">
+<label for="gref">Código de vendedor (opcional)</label><input id="gref" placeholder="Si alguien te recomendó la app" autocomplete="off" autocapitalize="characters">
 <div class="fld2"><div><label for="ho">Abre a las</label><input id="ho" type="time" value="08:00"></div><div><label for="hc">Cierra a las</label><input id="hc" type="time" value="20:00"></div></div>
 <div class="note">La app te recordará guardar la copia a media jornada y al cerrar.</div>
 <button class="btn" data-act="mkGym">Crear gimnasio</button><button class="ghost" data-act="roleBack">Volver</button></div>`;
@@ -12814,9 +12815,9 @@ function roleForm(kind){
   if(kind==='S')return`<div class="page"><header><div><h1>Soy socio</h1></div></header>${pinFields()}<button class="btn" data-act="mkSocio">Entrar</button><button class="ghost" data-act="roleBack">Volver</button></div>`;
   return''}
 function lockView(){const l=licInfo();return`<div class="page lock"><div class="lockIc"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8A4B0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></div>
-<h1>Licencia vencida</h1><p class="lead">Tus datos siguen guardados: ${S.members.length} socios y ${S.att.length} entradas. Pon el código de activación para seguir.</p>
+<h1>Licencia vencida</h1>${S.lic?'<div class="note">Si acabas de restaurar una copia: la licencia de la copia pertenece al teléfono anterior. Pide la reposición, es gratis.</div>':''}<p class="lead">Tus datos siguen guardados: ${S.members.length} socios y ${S.att.length} entradas. Pon el código de activación para seguir.</p>
 <label for="lc">Código de activación</label><input id="lc" class="mono" placeholder="CG1L..." autocomplete="off" autocapitalize="off">
-<button class="btn" data-act="actLic">Activar</button>
+<button class="btn" data-act="actLic">Activar</button><button class="ghost" data-act="reqLic">Pedir licencia por WhatsApp</button>
 <div class="card"><div class="sub">Código de este teléfono</div><div class="mono big2">${esc(S.dev.code)}</div>
 <a class="lnk" target="_blank" rel="noopener" href="${wa('', 'Quiero activar MyGym. Código de mi teléfono: '+S.dev.code)}">Enviar por WhatsApp para pedir licencia</a></div>
 <button class="ghost" data-act="expBak">Exportar copia de seguridad de mis datos</button></div>`}
@@ -12896,6 +12897,9 @@ function cajaView(){const t=dayNum(),pays=S.pay.filter(p=>dayNum(p.ts)===t).sort
 <button class="btn" data-act="pay">Registrar cobro</button></div>`:'<div class="empty">Primero agrega socios.</div>'}
 <h2>Cobros de hoy</h2><div class="list">${pays.length?pays.map(p=>`<div class="row"><div class="grow nm">${esc((memberById(p.m)||{name:'—'}).name)}</div><div class="sub">${payLabel(p)} · ${p.meth==='e'?'efectivo':'transf.'}</div></div>`).join(''):'<div class="empty">Aún no hay cobros hoy.</div>'}</div>`}
 
+function licCard(l){if(!l.ok)return'';const ex=l.exp?fmtDay(l.exp)+' '+new Date(l.exp*864e5).getUTCFullYear():'';
+  return`<div class="card"><div class="nm big3">${l.trial?'Prueba gratuita':'Licencia '+esc(l.plan||'activa')}</div><div class="sub">${l.days} días restantes${ex?' · vence el '+ex:''}</div>${l.who?`<div class="sub">A nombre de ${esc(l.who)}</div>`:''}${l.days<=7?'<div class="note bad">Tu licencia vence pronto. Pide la renovación para no quedarte sin acceso.</div>':''}</div>`}
+function licReq(){const n=(S.gym&&S.gym.name)||'';return'Solicitud de licencia MyGym\nCódigo: '+S.dev.code+'\nGimnasio: '+n+'\nDueño: '+(S.dev.name||'')+(S.ref?'\nVendedor: '+S.ref:'')}
 function masView(){const l=licInfo();
   return`<h2>Código del gimnasio</h2><div class="card"><div class="sub">Para que un entrenador use el modo puerta: que escanee este QR o pegue el código.</div><div class="qr">${qrSvg(gymCode(),200)}</div><button class="ghost" data-act="copyGC">Copiar código</button></div>
 <h2>Resumen de un entrenador</h2><div class="card"><textarea id="si" rows="3" placeholder="Pega aquí el resumen (CG1R...)"></textarea><button class="btn" data-act="impSum">Importar entradas</button></div>
@@ -12929,7 +12933,8 @@ ${INF().logo?`<img class="lg big" alt="" src="${logoSrc(INF().logo)}">`:'<div cl
 <button class="btn" data-act="saveCur">Guardar monedas</button><button class="ghost" data-act="fetchRates">Traer tasa de elTOQUE</button></div>
 <h2>Seguridad</h2><button class="ghost" data-act="seg">Copia de seguridad y PIN</button>
 ${supportCard()}
-<h2>Licencia</h2><div class="card"><div class="sub">${l.trial?'Prueba gratuita':'Licencia activa'}: ${l.days} días restantes</div><div class="sub">Código de este teléfono</div><div class="mono big2">${esc(S.dev.code)}</div>
+<h2>Licencia</h2>${licCard(l)}<div class="card"><div class="sub">Código de este teléfono</div><div class="mono big2">${esc(S.dev.code)}</div>
+<label for="lref">Código de vendedor (si alguien te vendió la app)</label><input id="lref" class="mono" autocapitalize="characters" autocomplete="off" value="${esc(S.ref||'')}"><button class="ghost" data-act="reqLic">Pedir o renovar licencia por WhatsApp</button>
 <label for="lc">Nuevo código de activación</label><input id="lc" class="mono" placeholder="CG1L..." autocomplete="off" autocapitalize="off"><button class="btn" data-act="actLic">Activar</button></div>
 <button class="ghost" data-act="resetRole">Cambiar de rol (no borra los datos)</button>${updBtn()}`}
 
@@ -13037,7 +13042,7 @@ const actions={
   async forcePin(){if(!await newPin())return;save();await persistQ;UI.flash='PIN activado';render()},roleBack(){render()},
   async mkGym(){const n=val('gn'),d=val('dn');if(!n){toast('Escribe el nombre del gimnasio');return}
     const kp=nacl.sign.keyPair(),pk=b64u(kp.publicKey);
-    S.gym={id:pk.slice(0,8),name:n,pk,sk:b64u(kp.secretKey)};S.dev.name=d||'Dueño';S.mode='gestor';S.sch={o:val('ho')||'08:00',c:val('hc')||'20:00'};S.first=dayNum();S.plans=[{id:'p1',name:'Mensual',price:0,days:30,cur:'CUP'}];UI.tab='mas';save();render()},
+    S.gym={id:pk.slice(0,8),name:n,pk,sk:b64u(kp.secretKey)};S.dev.name=d||'Dueño';S.mode='gestor';S.sch={o:val('ho')||'08:00',c:val('hc')||'20:00'};S.ref=val('gref').toUpperCase().replace(/[^A-Z0-9\-]/g,'').slice(0,16);S.first=dayNum();S.plans=[{id:'p1',name:'Mensual',price:0,days:30,cur:'CUP'}];UI.tab='mas';save();render()},
   async mkPuerta(){const n=val('dn'),g=parsePayload(val('gc'),'CG1G.');if(!n){toast('Escribe tu nombre');return}
     if(!g||g.length<2){toast('Código del gimnasio no válido');return}
     S.gym={id:g[1].slice(0,8),name:g[0],pk:g[1]};S.dev.name=n;S.mode='puerta';save();await persistQ;render()},
@@ -13152,8 +13157,9 @@ const actions={
     const salt=crypto.getRandomValues(new Uint8Array(16));K={key:await deriveKey(a,salt),salt};save();await persistQ;UI.flash='PIN activado';render()},
   lockNow(){lockNow()},
   async unlock(){const pin=val('pin');try{const r=await openEnv(ENV,pin);S=r.obj;K=r.key;locked=false;UI.tab='hoy';UI.sub=null;render();loadHandle()}catch(e){toast('PIN incorrecto')}},
-  async restoreEnc(){const pin=val('rpin');try{const r=await openEnv(UI.pend,pin);S=r.obj;K=r.key;UI.pend=null;save();await persistQ;UI.tab='hoy';UI.sub=null;UI.flash='Copia restaurada';render()}catch(e){toast('PIN incorrecto')}},
+  async restoreEnc(){const pin=val('rpin');try{const mine=S.dev.code,r=await openEnv(UI.pend,pin);S=r.obj;S.dev=S.dev||{};S.dev.code=mine;K=r.key;UI.pend=null;save();await persistQ;UI.tab='hoy';UI.sub=null;UI.flash='Copia restaurada';render()}catch(e){toast('PIN incorrecto')}},
   impBak(){$('#bf').click()},
+  reqLic(){const e=$('#lref');if(e){S.ref=e.value.toUpperCase().replace(/[^A-Z0-9\-]/g,'').slice(0,16);save()}const u=wa(DEV_PHONE,licReq());window.open(u,'_blank')},
   actLic(){const t=val('lc'),p=parseSigned(t,'CG1L.',VENDOR_PK);
     if(!p||p[0]!=='L'){toast('Código no válido');return}if(p[1]!==normCode(S.dev.code)){toast('Ese código es de otro teléfono');return}if(p[2]<dayNum()){toast('Ese código ya venció');return}
     S.lic=t.replace(/\s+/g,'');save();UI.flash='Licencia activada';render()},
@@ -13202,7 +13208,7 @@ document.addEventListener('change',e=>{if(e.target.id==='lgf'&&e.target.files[0]
   if(e.target.id==='qi'&&e.target.files[0]){readQrFile(e.target.files[0]).then(t=>{if(!t)toast('No encontré un QR en esa imagen');else scanText(t)});e.target.value=''}
   if(e.target.id==='sf'&&e.target.files[0]){const c=S.cards.find(x=>x.g===UI.cardG)||S.cards[0];shrinkPhoto(e.target.files[0]).then(b=>{c.pend=b;c.ptok='CG1P.'+b64u(enc.encode(JSON.stringify(['p',c.g,c.m,c.n,b,Math.floor(now()/60000)])));save();render()}).catch(()=>toast('No se pudo leer la foto'))}
   if(e.target.id==='mf'&&e.target.files[0]){shrinkPhoto(e.target.files[0]).then(b=>{UI.ph=b;const i=$('#phv');i.src=phSrc(b);i.hidden=false}).catch(()=>toast('No se pudo leer la foto'))}
-  if(e.target.id==='bf'&&e.target.files[0]){const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||(o.v!==1&&!o.enc))throw 0;if(confirm('Esto reemplaza los datos de este teléfono por los de la copia. ¿Seguir?')){if(o.enc){UI.pend=o;root.innerHTML=restoreView()}else{S=o;save();UI.tab='hoy';UI.sub=null;UI.flash='Copia restaurada';render()}}}catch(x){toast('Esa copia no es válida')}};r.readAsText(e.target.files[0])}
+  if(e.target.id==='bf'&&e.target.files[0]){const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||(o.v!==1&&!o.enc))throw 0;if(confirm('Esto reemplaza los datos de este teléfono por los de la copia. ¿Seguir?')){if(o.enc){UI.pend=o;root.innerHTML=restoreView()}else{const mine=S.dev.code;S=o;S.dev=S.dev||{};S.dev.code=mine;save();UI.tab='hoy';UI.sub=null;UI.flash='Copia restaurada';render()}}}catch(x){toast('Esa copia no es válida')}};r.readAsText(e.target.files[0])}
   if(e.target.id==='cc_'||e.target.id==='cp_'||e.target.id==='cm_')setTimeout(calcPay,0);
   if(e.target.id==='cm_'||e.target.id==='cp_'){const m=memberById(val('cm_')),p=planById(val('cp_'));if(e.target.id==='cm_'&&m){const pl=planById(m.plan);if(pl){$('#cp_').value=pl.id;$('#ca_').value=quote(pl,val('cc_')||'CUP')}}else if(p)$('#ca_').value=quote(p,val('cc_')||'CUP');calcPay()}
 });
