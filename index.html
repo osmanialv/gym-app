@@ -103,6 +103,10 @@ nav.hid{transform:translateY(110%)}
 .fld2 label{white-space:nowrap;margin:0;line-height:16px;height:16px}.fld2 input{display:block;width:100%;height:48px;line-height:24px;padding:0 12px;text-align:left}.fld2 input::-webkit-date-and-time-value{text-align:left;margin:0;min-height:24px}.fld2>div{gap:6px}
 
 .asgList{display:flex;flex-direction:column;gap:2px;max-height:240px;overflow:auto;margin:8px 0}.asgList .dchk{font-weight:500;padding:8px 0;border-bottom:1px solid #ECE9E2}
+
+.fch{display:flex;gap:8px;margin:8px 0}.fchip{width:auto;padding:8px 14px;border-radius:999px;border:1.5px solid #D9D6CE;background:#fff;font-size:13px;font-weight:600;color:#3A4150}.fchip.on{background:#17653F;border-color:#17653F;color:#fff}
+details.ros summary{display:flex;align-items:center;gap:8px;list-style:none}details.ros summary::-webkit-details-marker{display:none}details.ros label{display:block;margin-top:12px;font-size:13px;color:#5B6068}
+.two2n{display:flex;gap:8px}.two2n input{flex:1;min-width:0}.two2n button{width:auto;white-space:nowrap}.notes{margin:6px 0}
 </style>
 </head>
 <body>
@@ -12511,7 +12515,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v1.037',DEV_PHONE='';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v1.038',DEV_PHONE='';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -12682,15 +12686,38 @@ function evIcs(c,e){const pad=n=>String(n).padStart(2,'0'),ds=n=>{const x=new Da
   st=e[4]?'DTSTART:'+ds(e[2])+'T'+tm(e[4]):'DTSTART;VALUE=DATE:'+ds(e[2]),en=e[4]?(e[5]?'DTEND:'+ds(e[3]||e[2])+'T'+tm(e[5]):'DURATION:PT1H'):'DTEND;VALUE=DATE:'+ds((e[3]||e[2])+1),
   esc2=x=>String(x||'').replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');
   return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MyGym//ES','BEGIN:VEVENT','UID:mygym-ev-'+c.g+'-'+e[0]+'@mygym','DTSTAMP:'+ds(dayNum())+'T000000Z',st,en,'SUMMARY:'+esc2(e[1]+' · '+c.gn),'LOCATION:'+esc2(e[6]),'DESCRIPTION:'+esc2(e[7]),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+esc2('Mañana: '+e[1]),'TRIGGER:-P1D','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')}
-function rosterToken(tid){const t=dayNum(),l=actM().filter(m=>m.tr===tid).map(m=>[m.id,m.name,(planById(m.plan)||{}).name||'',m.exp||0,m.sx||'']);
+function rosterToken(tid){const t=dayNum(),l=actM().filter(m=>m.tr===tid).map(m=>[m.id,m.name,(planById(m.plan)||{}).name||'',m.exp||0,m.sx||'',m.phone||'']);
   return'CG1N.'+b64u(enc.encode(JSON.stringify(['n',S.gym.id,tid,Math.floor(now()/60000),l])))}
 function importRoster(text){const p=parsePayload(text,'CG1N.');if(!p||p[0]!=='n'||!Array.isArray(p[4])){toast('Esa lista no es válida');return false}
   if(!S.gym||p[1]!==S.gym.id){toast('Esa lista es de otro gimnasio');return false}
   if(p[2]!==normCode(S.dev.code)){toast('Esa lista es de otro entrenador');return false}
   if(!S.roster||p[3]>=S.roster.ts){S.roster={ts:p[3],l:p[4]}}save();return true}
+const RN=id=>{const R=S.rn||(S.rn={});return R[id]||(R[id]={o:'',n:[],pr:[],ru:''})};
+const lastVisit=id=>{let m=0;for(const a of S.att)if(a.m===id&&a.ts>m)m=a.ts;return m};
+function rosterStat(r){const t=dayNum(),l=r.l.map(m=>{const lv=lastVisit(m[0]),dd=lv?t-dayNum(lv):null;return{m,lv,dd,today:dd===0,due:m[3]<t||m[3]-t<=7,exp:m[3]<t,miss:dd===null||dd>=7}});return l}
+function rosterMsg(x){const m=x.m,f=(m[1]||'').split(' ')[0];
+  if(x.exp)return'Hola '+f+', tu membresía de '+S.gym.name+' venció'+(m[3]?' el '+fmtDay(m[3]):'')+'. ¿Te ayudo a renovarla para seguir entrenando?';
+  if(m[3]-dayNum()<=7)return'Hola '+f+', tu membresía de '+S.gym.name+' vence el '+fmtDay(m[3])+'. ¡No pares ahora que vas bien!';
+  return'Hola '+f+', soy tu entrenador en '+S.gym.name+'. Hace días que no te veo, ¿cómo vas? Te espero para seguir con tu plan.'}
 function rosterHtml(){const r=S.roster,t=dayNum();
-  return`<h2>Mis socios${r?' ('+r.l.length+')':''}</h2><div class="card">${r?`<div class="sub">Lista del ${fmtDay(dayNum(r.ts*60000))}. Si el dueño te asigna o quita socios, pídele la lista nueva y pégala aquí.</div><div class="list">${r.l.slice().sort((a,b)=>a[1].localeCompare(b[1])).map(m=>`<div class="row"><div class="grow"><div class="nm">${esc(m[1])}</div><div class="sub">${esc(m[2])}${m[4]?' · '+(m[4]==='F'?'Mujer':'Hombre'):''}</div></div><span class="chip ${m[3]>=t?(m[3]-t<=7?'warn':'ok'):'bad'}">${m[3]>=t?'Hasta '+fmtDay(m[3]):(m[3]?'Vencida':'Sin pago')}</span></div>`).join('')||'<div class="empty">El dueño aún no te asignó socios.</div>'}</div>`:'<div class="sub">Aún no tienes tu lista. Pídesela al dueño y pégala aquí.</div>'}
-<textarea id="rst" rows="2" placeholder="Pega aquí la lista (CG1N...)"></textarea><button class="btn" data-act="impRoster">Importar lista</button></div>`}
+  const paste=`<details class="row hist"><summary>${r?'Actualizar la lista':'Importar mi lista'}</summary><textarea id="rst" rows="2" placeholder="Pega aquí la lista (CG1N...)"></textarea><button class="btn" data-act="impRoster">Importar lista</button></details>`;
+  if(!r)return`<h2>Mis socios</h2><div class="card"><div class="sub">Pídele al dueño tu lista de socios y pégala aquí. Verás quién entrenó hoy, quién está por vencer o dejó de venir, y llevarás tus notas y marcas de cada uno.</div>${paste}</div>`;
+  const L=rosterStat(r),hoy=L.filter(x=>x.today).length,due=L.filter(x=>x.due).length,miss=L.filter(x=>x.miss&&!x.exp).length,f=UI.rf||'all';
+  const vis=L.filter(x=>f==='due'?x.due:f==='miss'?x.miss:true).sort((a,b)=>f==='miss'?(a.dd===null)-(b.dd===null)||(b.dd||0)-(a.dd||0):a.m[1].localeCompare(b.m[1]));
+  const chip=(k,tx)=>`<button class="fchip ${f===k?'on':''}" data-act="rf" data-f="${k}">${tx}</button>`;
+  return`<h2>Mis socios (${L.length})</h2><div class="card"><div class="sumg"><div><b>${hoy}</b><span>entrenaron hoy</span></div><div><b>${due}</b><span>por vencer o vencidos</span></div><div><b>${miss}</b><span>sin venir 7+ días</span></div></div>
+<div class="fch">${chip('all','Todos')}${chip('due','Por vencer')}${chip('miss','Sin venir')}</div>
+<div class="list">${vis.map(x=>{const m=x.m,n=RN(m[0]),est=m[3]>=t?(m[3]-t<=7?'warn':'ok'):'bad';
+  return`<details class="row hist ros" data-mid="${esc(m[0])}" ${UI.openMid===m[0]?'open':''}><summary><span class="grow"><b>${esc(m[1])}</b><span class="sub"> ${x.today?'· ✅ hoy':x.lv?'· hace '+x.dd+' d':'· sin visitas aquí'}</span></span><span class="chip ${est}">${m[3]>=t?'Hasta '+fmtDay(m[3]):(m[3]?'Vencida':'Sin pago')}</span></summary>
+<div class="sub">${esc(m[2])}${m[4]?' · '+(m[4]==='F'?'Mujer':'Hombre'):''}</div>
+${m[5]?`<a class="btn as" target="_blank" rel="noopener" href="${wa(m[5],rosterMsg(x))}">${x.exp?'Recordar renovación':m[3]-t<=7?'Recordar que vence':x.miss?'Escribirle: ¿cómo vas?':'Escribirle por WhatsApp'}</a>`:''}
+<label>Objetivo</label><input class="rnO" maxlength="80" placeholder="Ej. bajar 5 kg, ganar fuerza" value="${esc(n.o)}"><button class="ghost" data-act="rnObj">Guardar objetivo</button>
+<label>Nota (lesión, observación)</label><div class="two2n"><input class="rnN" maxlength="140" placeholder="Ej. molestia en hombro izq."><button class="ghost" data-act="rnNote">Añadir</button></div>
+${n.n.length?`<div class="notes">${n.n.slice(-4).reverse().map(z=>`<div class="sub">📝 ${fmtDay(z.d)}: ${esc(z.tx)}</div>`).join('')}</div>`:''}
+<label>Marcas (peso, repeticiones, tiempo)</label><div class="two2n"><input class="rnE" maxlength="30" placeholder="Ejercicio"><input class="rnV" maxlength="20" placeholder="Marca"><button class="ghost" data-act="rnPr">Añadir</button></div>
+${n.pr.length?`<div class="notes">${n.pr.slice(-5).reverse().map(z=>`<div class="sub">🏆 ${fmtDay(z.d)}: ${esc(z.e)} — <b>${esc(z.v)}</b></div>`).join('')}</div>`:''}
+<label>Rutina para este socio</label><textarea class="rnR" rows="3" maxlength="600" placeholder="Escribe su rutina personalizada">${esc(n.ru)}</textarea><button class="ghost" data-act="rnRut">${m[5]?'Guardar y enviar por WhatsApp':'Guardar rutina'}</button></details>`}).join('')||'<div class="empty">Nadie en este filtro.</div>'}</div>
+<div class="sub">Lista del ${fmtDay(dayNum(r.ts*60000))}. Las visitas se cuentan con las tarjetas que escaneas en este teléfono.</div>${paste}</div>`}
 function evHtml(c){const t=dayNum(),l=(c.evs||[]).filter(e=>(e[3]||e[2])>=t).sort((a,b)=>a[2]-b[2]);
   return`<h2>Eventos</h2>${l.length?l.map(e=>`<div class="card evc"><div class="evh"><div class="nm big3">${esc(e[1])}</div>${evBadge(e)?`<span class="pill">${evBadge(e)}</span>`:''}</div><div class="sub">📅 ${esc(evWhen(e))}</div>${e[6]?`<div class="sub">📍 ${esc(e[6])}</div>`:''}${e[7]?`<div class="wod">${esc(e[7])}</div>`:''}<button class="${(c.evRem||{})[e[0]]?'btn':'ghost'}" data-act="evRem" data-id="${esc(e[0])}">${(c.evRem||{})[e[0]]?'🔔 Aviso el día antes: activado':'🔔 Avisarme el día antes'}</button><button class="ghost" data-act="evCal" data-id="${esc(e[0])}">Añadir al calendario con aviso</button></div>`).join('')+'<div class="sub">En iPhone el aviso llega seguro si añades el evento al calendario. El aviso de la app aparece cuando la abres ese día.</div>':'<div class="empty">No hay eventos próximos. Cuando el gimnasio comparta el QR de eventos, aparecerán aquí.</div>'}`}
 function eventsView(){const t=dayNum(),l=EVS().slice().sort((a,b)=>a.d-b.d);
@@ -12864,8 +12891,8 @@ function puertaView(){
 <button class="btn" data-act="camDoor">Activar cámara</button>
 <div id="res"></div>
 <button class="ghost" data-act="manual">Entrada manual</button><div id="man"></div>
-<h2>Entradas de hoy</h2><div class="list" id="last">${lastHtml(mine)}</div>
-${S.mode==='puerta'?`${rosterHtml()}<h2>Resumen para el dueño</h2><div class="card"><div class="sub">${unsent} entradas sin enviar</div><button class="btn" data-act="mkSum">Generar resumen</button><div id="sum"></div></div>${wodCard()}<button class="ghost" data-act="resetRole">Cambiar de rol o gimnasio</button>${supportCard()}${updBtn()}`:''}`}
+${S.mode==='puerta'?rosterHtml():''}<h2>Entradas de hoy</h2><div class="list" id="last">${lastHtml(mine)}</div>
+${S.mode==='puerta'?`<h2>Resumen para el dueño</h2><div class="card"><div class="sub">${unsent} entradas sin enviar</div><button class="btn" data-act="mkSum">Generar resumen</button><div id="sum"></div></div>${wodCard()}<button class="ghost" data-act="resetRole">Cambiar de rol o gimnasio</button>${supportCard()}${updBtn()}`:''}`}
 function lastHtml(l){return l.length?l.map(a=>`<div class="row"><div class="grow nm">${esc(a.n)}${a.man?' <span class="sub">(manual)</span>':''}</div><div class="sub">${fmtTime(a.ts)}</div></div>`).join(''):'<div class="empty">Todavía no hay entradas hoy.</div>'}
 
 function sendView(){const l=UI.sq,m=memberById(l[0]);if(!m){UI.sq=null;return sociosView()}
@@ -13095,6 +13122,12 @@ const actions={
   trRoster(d){const t=TRS().find(x=>x.id===d.id),r=document.querySelector('.trRow[data-tid="'+d.id+'"]');if(!t||!r)return;const tok=rosterToken(t.id),n=actM().filter(m=>m.tr===t.id).length;
     const msg='Hola '+t.name+', esta es tu lista de socios en '+S.gym.name+' ('+n+'). Pégala en MyGym, modo entrenador, sección Mis socios:\n\n'+tok;
     UI.rosTok=tok;r.querySelector('.rosOut').innerHTML=`<div class="sub">${n} socios en la lista.</div>${tok.length<2200?`<div class="qr">${qrSvg(tok,220)}</div>`:''}<textarea rows="3" readonly class="rcode">${esc(tok)}</textarea><a class="btn as" target="_blank" rel="noopener" href="${wa('',msg)}">Enviar por WhatsApp</a><button class="ghost" data-act="copyRos">Copiar código</button>`},
+  rf(d){UI.rf=d.f;render()},
+  rnObj(d,ev){const r=ev.target.closest('.ros');if(!r)return;RN(r.dataset.mid).o=r.querySelector('.rnO').value.trim();save();toast('Objetivo guardado')},
+  rnNote(d,ev){const r=ev.target.closest('.ros'),v=r&&r.querySelector('.rnN').value.trim();if(!v){toast('Escribe la nota');return}RN(r.dataset.mid).n.push({d:dayNum(),tx:v});save();UI.openMid=r.dataset.mid;render()},
+  rnPr(d,ev){const r=ev.target.closest('.ros'),e=r&&r.querySelector('.rnE').value.trim(),v=r&&r.querySelector('.rnV').value.trim();if(!e||!v){toast('Pon el ejercicio y la marca');return}RN(r.dataset.mid).pr.push({d:dayNum(),e,v});save();UI.openMid=r.dataset.mid;render()},
+  rnRut(d,ev){const r=ev.target.closest('.ros');if(!r)return;const tx=r.querySelector('.rnR').value.trim(),n=RN(r.dataset.mid);n.ru=tx;save();const m=((S.roster||{}).l||[]).find(x=>x[0]===r.dataset.mid);
+    if(m&&m[5]&&tx)window.open(wa(m[5],'Hola '+(m[1]||'').split(' ')[0]+', esta es tu rutina:\n\n'+tx+'\n\n— '+(S.dev.name||'Tu entrenador')+', '+S.gym.name),'_blank');else toast('Rutina guardada')},
   copyRos(){copyText(UI.rosTok||'')},
   impRoster(){if(importRoster(val('rst'))){UI.flash='Lista guardada';render()}},
   assignSel(d){const t=TRS().find(x=>x.id===d.id),r=document.querySelector('.trRow[data-tid="'+d.id+'"]');if(!t||!r)return;const ids=[...r.querySelectorAll('.asgC:checked')].map(x=>x.value);if(!ids.length){toast('Marca al menos un socio');return}
