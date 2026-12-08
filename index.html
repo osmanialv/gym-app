@@ -101,6 +101,8 @@ nav.hid{transform:translateY(110%)}
 .hrs{white-space:pre-line;font-size:14px;line-height:1.6}.evc.off{opacity:.55}.evh{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .fld2{display:flex;gap:10px;align-items:flex-start}.fld2>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}.fld2 input{min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;height:48px;text-align:left}
 .fld2 label{white-space:nowrap;margin:0;line-height:16px;height:16px}.fld2 input{display:block;width:100%;height:48px;line-height:24px;padding:0 12px;text-align:left}.fld2 input::-webkit-date-and-time-value{text-align:left;margin:0;min-height:24px}.fld2>div{gap:6px}
+
+.asgList{display:flex;flex-direction:column;gap:2px;max-height:240px;overflow:auto;margin:8px 0}.asgList .dchk{font-weight:500;padding:8px 0;border-bottom:1px solid #ECE9E2}
 </style>
 </head>
 <body>
@@ -12509,7 +12511,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v1.034',DEV_PHONE='';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v1.035',DEV_PHONE='';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -12771,7 +12773,7 @@ function gestorTabs(){return'<nav>'+Object.keys(tabDefs).map(k=>`<button data-ac
 function trainersView(){const ms=actM().filter(m=>m.tr),tt={n:ms.length,m:ms.filter(x=>x.sx==='M').length,f:ms.filter(x=>x.sx==='F').length};
   const row=t=>{const st=trStats(t);return`<div class="card trRow ${t.baja?'off':''}" data-tid="${esc(t.id)}"><label>Nombre</label><input class="tnm" value="${esc(t.name)}"><label>Sexo</label><select class="tsx"><option value="">Sin indicar</option><option value="M" ${t.sx==='M'?'selected':''}>Masculino</option><option value="F" ${t.sx==='F'?'selected':''}>Femenino</option></select>
 <div class="sub">Código ${esc(t.id)}${t.baja?' · <b>De baja</b>':''}</div><div class="sub">Entrena a <b>${st.n}</b> · ${st.m} hombres · ${st.f} mujeres${st.o?' · '+st.o+' sin indicar':''}</div>
-<button class="btn" data-act="saveTrainer" data-id="${esc(t.id)}">Guardar</button><button class="ghost" data-act="assignAll" data-id="${esc(t.id)}">Asignarle los socios sin entrenador</button>
+<button class="btn" data-act="saveTrainer" data-id="${esc(t.id)}">Guardar</button><details class="row hist asg"><summary>Asignarle socios sin entrenador (${actM().filter(m=>!m.tr).length})</summary>${actM().filter(m=>!m.tr).length?`<div class="asgList">${actM().filter(m=>!m.tr).map(m=>`<label class="dchk"><input type="checkbox" class="asgC" value="${esc(m.id)}"> ${esc(m.name)}</label>`).join('')}</div><button class="btn" data-act="assignSel" data-id="${esc(t.id)}">Asignar los marcados</button>`:'<div class="sub">No hay socios sin entrenador.</div>'}</details>
 <button class="ghost" data-act="bajaTrainer" data-id="${esc(t.id)}">${t.baja?'Reactivar':'Dar de baja'}</button><button class="ghost" data-act="delTrainer" data-id="${esc(t.id)}">Quitar del todo</button></div>`};
   return`<button class="ghost small" data-act="trnBack">‹ Más</button><h2>Entrenadores</h2>
 <div class="card"><div class="sub">Atletas con entrenador: <b>${tt.n}</b> · ${tt.m} hombres · ${tt.f} mujeres</div></div>
@@ -13081,6 +13083,8 @@ const actions={
     if(TRS().some(t=>t.id===id)){toast('Ese código ya está');return}TRS().push({id,name:n,sx:val('tsx')});save();UI.flash='Entrenador agregado';render()},
   trn(){UI.sub='trn';render()},trnBack(){UI.sub=null;render()},
   saveTrainer(d){const t=TRS().find(x=>x.id===d.id),r=document.querySelector('.trRow[data-tid="'+d.id+'"]');if(!t||!r)return;t.name=r.querySelector('.tnm').value.trim()||t.name;t.sx=r.querySelector('.tsx').value;save();UI.flash='Entrenador guardado';render()},
+  assignSel(d){const t=TRS().find(x=>x.id===d.id),r=document.querySelector('.trRow[data-tid="'+d.id+'"]');if(!t||!r)return;const ids=[...r.querySelectorAll('.asgC:checked')].map(x=>x.value);if(!ids.length){toast('Marca al menos un socio');return}
+    let n=0;for(const m of actM())if(ids.includes(m.id)&&!m.tr){m.tr=t.id;n++}save();UI.flash=n+(n===1?' socio asignado':' socios asignados')+' a '+t.name;render()},
   assignAll(d){const t=TRS().find(x=>x.id===d.id);if(!t)return;const l=actM().filter(m=>!m.tr);if(!l.length){toast('No hay socios sin entrenador');return}if(!confirm('¿Asignar '+l.length+' socios a '+t.name+'?'))return;l.forEach(m=>m.tr=t.id);save();UI.flash=l.length+' socios asignados';render()},
   bajaTrainer(d){const t=TRS().find(x=>x.id===d.id);if(!t)return;if(!t.baja){if(!confirm('¿Dar de baja a '+t.name+'? Sus socios quedarán sin entrenador y no saldrá en las estadísticas.'))return;t.baja=dayNum();S.members.forEach(m=>{if(m.tr===t.id)m.tr=''})}else t.baja=0;save();render()},
   bajaM(d){const m=memberById(d.id);if(!m||!confirm('¿Dar de baja a '+m.name+'? No saldrá en las estadísticas ni en las listas de cobro.'))return;m.baja=dayNum();save();UI.flash='Socio dado de baja';render()},
