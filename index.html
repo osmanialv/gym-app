@@ -12515,7 +12515,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v1.038',DEV_PHONE='';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v1.039',DEV_PHONE='';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -12663,8 +12663,8 @@ function importInfo(text){const p=parsePayload(text,'CG1I.');if(!p||p[0]!=='i'||
   const c=S.cards.find(x=>x.g===p[1]);if(!c){toast('Primero agrega tu tarjeta de ese gimnasio');return false}
   if(!c.info||p[2]>=c.info.ts)c.info={ts:p[2],logo:p[3],hrs:p[4],addr:p[5],soc:p[6],promo:p[7],plans:p[8]};UI.cardG=p[1];save();return true}
 function importAny(text){const tk=String(text).match(/CG1[A-Z]\.[A-Za-z0-9_.\-]+/g)||[];if(!tk.length){toast('Ese código no es válido');return false}
-  const ord={'CG1M.':0,'CG1I.':1,'CG1V.':2,'CG1W.':3,'CG1N.':4};tk.sort((a,b)=>(ord[a.slice(0,5)]??9)-(ord[b.slice(0,5)]??9));let ok=false;
-  for(const t of tk){const k=t.slice(0,5);if(k==='CG1M.'){if(importCard(t))ok=true}else if(k==='CG1I.'){if(importInfo(t))ok=true}else if(k==='CG1V.'){if(importEvents(t))ok=true}else if(k==='CG1W.'){if(importWod(t))ok=true}else if(k==='CG1N.'){if(importRoster(t))ok=true}}
+  const ord={'CG1M.':0,'CG1I.':1,'CG1V.':2,'CG1W.':3,'CG1N.':4,'CG1U.':5};tk.sort((a,b)=>(ord[a.slice(0,5)]??9)-(ord[b.slice(0,5)]??9));let ok=false;
+  for(const t of tk){const k=t.slice(0,5);if(k==='CG1M.'){if(importCard(t))ok=true}else if(k==='CG1I.'){if(importInfo(t))ok=true}else if(k==='CG1V.'){if(importEvents(t))ok=true}else if(k==='CG1W.'){if(importWod(t))ok=true}else if(k==='CG1N.'){if(importRoster(t))ok=true}else if(k==='CG1U.'){if(importNut(t))ok=true}}
   if(ok){UI.flash='Guardado';render()}return ok}
 const updBtn=()=>`<div class="sub ctr">MyGym ${esc(APP_VER)}</div><button class="ghost" data-act="updApp">Buscar actualización (no borra tus datos)</button>`;
 function supportCard(){return DEV_CARD?`<h2>Apoya el desarrollo</h2><div class="card"><div class="sub">MyGym lo mantiene una sola persona. Si te sirve, puedes colaborar con una transferencia desde Transfermóvil, la cantidad que quieras.</div><div class="mono big2">${esc(DEV_CARD.replace(/(\d{4})(?=\d)/g,'$1 '))}</div>${DEV_NAME?`<div class="sub">A nombre de ${esc(DEV_NAME)}</div>`:''}<button class="btn" data-act="copyDev">Copiar número de tarjeta</button><div class="note">En Transfermóvil: Transferir › A tarjeta › pega el número. Gracias por apoyar.</div></div>`:''}
@@ -12692,7 +12692,13 @@ function importRoster(text){const p=parsePayload(text,'CG1N.');if(!p||p[0]!=='n'
   if(!S.gym||p[1]!==S.gym.id){toast('Esa lista es de otro gimnasio');return false}
   if(p[2]!==normCode(S.dev.code)){toast('Esa lista es de otro entrenador');return false}
   if(!S.roster||p[3]>=S.roster.ts){S.roster={ts:p[3],l:p[4]}}save();return true}
-const RN=id=>{const R=S.rn||(S.rn={});return R[id]||(R[id]={o:'',n:[],pr:[],ru:''})};
+const RN=id=>{const R=S.rn||(S.rn={});return R[id]||(R[id]={o:'',n:[],pr:[],ru:'',nu:''})};
+function nutToken(mid,tx){return'CG1U.'+b64u(enc.encode(JSON.stringify(['u',S.gym.id,mid,normCode(S.dev.code),S.dev.name||'Entrenador',Math.floor(now()/60000),tx])))}
+function importNut(text){const p=parsePayload(text,'CG1U.');if(!p||p[0]!=='u'||typeof p[6]!=='string'){toast('Ese plan no es válido');return false}
+  const c=S.cards.find(x=>x.g===p[1]);if(!c){toast('Primero agrega tu tarjeta de ese gimnasio');return false}
+  if(c.m!==p[2]){UI.warn='Este plan de nutrición es de otro socio, no el tuyo.';render();return false}
+  if(!c.nut||p[5]>=c.nut.ts)c.nut={a:p[4],ts:p[5],tx:p[6]};UI.cardG=c.g;save();return true}
+function nutHtml(c){const n=c.nut;return n?`<h2>Mi plan de nutrición</h2><div class="card"><div class="sub">De ${esc(n.a)} · ${fmtDay(dayNum(n.ts*60000))}</div><div class="wod">${esc(n.tx)}</div><div class="sub">Es una guía de tu entrenador. Si tienes alguna condición de salud, consúltalo con tu médico.</div></div>`:''}
 const lastVisit=id=>{let m=0;for(const a of S.att)if(a.m===id&&a.ts>m)m=a.ts;return m};
 function rosterStat(r){const t=dayNum(),l=r.l.map(m=>{const lv=lastVisit(m[0]),dd=lv?t-dayNum(lv):null;return{m,lv,dd,today:dd===0,due:m[3]<t||m[3]-t<=7,exp:m[3]<t,miss:dd===null||dd>=7}});return l}
 function rosterMsg(x){const m=x.m,f=(m[1]||'').split(' ')[0];
@@ -12716,6 +12722,7 @@ ${m[5]?`<a class="btn as" target="_blank" rel="noopener" href="${wa(m[5],rosterM
 ${n.n.length?`<div class="notes">${n.n.slice(-4).reverse().map(z=>`<div class="sub">📝 ${fmtDay(z.d)}: ${esc(z.tx)}</div>`).join('')}</div>`:''}
 <label>Marcas (peso, repeticiones, tiempo)</label><div class="two2n"><input class="rnE" maxlength="30" placeholder="Ejercicio"><input class="rnV" maxlength="20" placeholder="Marca"><button class="ghost" data-act="rnPr">Añadir</button></div>
 ${n.pr.length?`<div class="notes">${n.pr.slice(-5).reverse().map(z=>`<div class="sub">🏆 ${fmtDay(z.d)}: ${esc(z.e)} — <b>${esc(z.v)}</b></div>`).join('')}</div>`:''}
+<label>Plan de nutrición</label><textarea class="rnU" data-grow rows="4" maxlength="1000" placeholder="Comidas del día, porciones, hidratación, qué evitar…">${esc(n.nu)}</textarea><button class="ghost" data-act="rnNut">Guardar y crear código para el socio</button><div class="nutOut"></div>
 <label>Rutina para este socio</label><textarea class="rnR" rows="3" maxlength="600" placeholder="Escribe su rutina personalizada">${esc(n.ru)}</textarea><button class="ghost" data-act="rnRut">${m[5]?'Guardar y enviar por WhatsApp':'Guardar rutina'}</button></details>`}).join('')||'<div class="empty">Nadie en este filtro.</div>'}</div>
 <div class="sub">Lista del ${fmtDay(dayNum(r.ts*60000))}. Las visitas se cuentan con las tarjetas que escaneas en este teléfono.</div>${paste}</div>`}
 function evHtml(c){const t=dayNum(),l=(c.evs||[]).filter(e=>(e[3]||e[2])>=t).sort((a,b)=>a[2]-b[2]);
@@ -13020,6 +13027,7 @@ function socioView(){
     h+=evBanner(c)+(UI.warn?`<div class="warnBox"><b>⚠️ Atención</b><div>${esc(UI.warn)}</div><button class="ghost" data-act="okWarn">Entendido</button></div>`:'')+`<div class="chips">${cs.map(x=>`<button class="${x.g===c.g?'on':''}" data-act="pickCard" data-g="${esc(x.g)}">${esc(x.gn)}</button>`).join('')}</div>
 ${wodHtml(c)}
 ${evHtml(c)}
+${nutHtml(c)}
 <div class="card ctr">${c.ph?`<img class="ph big" alt="" src="${phSrc(c.ph)}">`:''}<div class="qr">${qrSvg(c.tok,250)}</div><div class="nm big3">${esc(c.n)}</div><div class="sub">${c.tr?'🏋️ Tu entrenador: <b>'+esc(c.trn||'asignado')+'</b>':'Sin entrenador asignado'}</div>
 <span class="chip ${ok?(c.exp-t<=7?'warn':'ok'):'bad'}">${ok?'Al día hasta '+fmtDay(c.exp):(c.exp?'Vencida el '+fmtDay(c.exp):'Sin pago')}</span><div class="sub">${esc(c.plan)} · Muéstralo en la puerta. Funciona sin conexión.</div></div>
 <div class="two"><div class="card"><div class="sub">Entradas (30 días)</div><div class="num">${c.att}</div></div><div class="card"><div class="sub">Último pago</div><div class="nm">${c.rc.length?money(c.rc[c.rc.length-1][0])+' · '+fmtDay(c.rc[c.rc.length-1][1]):'—'}</div></div></div>
@@ -13122,6 +13130,9 @@ const actions={
   trRoster(d){const t=TRS().find(x=>x.id===d.id),r=document.querySelector('.trRow[data-tid="'+d.id+'"]');if(!t||!r)return;const tok=rosterToken(t.id),n=actM().filter(m=>m.tr===t.id).length;
     const msg='Hola '+t.name+', esta es tu lista de socios en '+S.gym.name+' ('+n+'). Pégala en MyGym, modo entrenador, sección Mis socios:\n\n'+tok;
     UI.rosTok=tok;r.querySelector('.rosOut').innerHTML=`<div class="sub">${n} socios en la lista.</div>${tok.length<2200?`<div class="qr">${qrSvg(tok,220)}</div>`:''}<textarea rows="3" readonly class="rcode">${esc(tok)}</textarea><a class="btn as" target="_blank" rel="noopener" href="${wa('',msg)}">Enviar por WhatsApp</a><button class="ghost" data-act="copyRos">Copiar código</button>`},
+  rnNut(d,ev){const r=ev.target.closest('.ros');if(!r)return;const tx=r.querySelector('.rnU').value.trim(),mid=r.dataset.mid;if(!tx){toast('Escribe el plan de nutrición');return}RN(mid).nu=tx;save();
+    const tok=nutToken(mid,tx),m=((S.roster||{}).l||[]).find(x=>x[0]===mid)||[],msg='Hola '+(m[1]||'').split(' ')[0]+', este es tu plan de nutrición:\n\n'+tx+'\n\nPara verlo siempre en MyGym, pega este código en Soy socio:\n'+tok;
+    r.querySelector('.nutOut').innerHTML=`<div class="sub">Plan guardado. Envíaselo al socio:</div>${tok.length<2200?`<div class="qr">${qrSvg(tok,220)}</div>`:''}<a class="btn as" target="_blank" rel="noopener" href="${wa(m[5]||'',msg)}">Enviar por WhatsApp</a><textarea rows="2" readonly class="rcode">${esc(tok)}</textarea>`},
   rf(d){UI.rf=d.f;render()},
   rnObj(d,ev){const r=ev.target.closest('.ros');if(!r)return;RN(r.dataset.mid).o=r.querySelector('.rnO').value.trim();save();toast('Objetivo guardado')},
   rnNote(d,ev){const r=ev.target.closest('.ros'),v=r&&r.querySelector('.rnN').value.trim();if(!v){toast('Escribe la nota');return}RN(r.dataset.mid).n.push({d:dayNum(),tx:v});save();UI.openMid=r.dataset.mid;render()},
@@ -13271,7 +13282,7 @@ function after(){}
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('./sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&S&&S.mode){UI.flash='Hay una versión nueva. Cierra y abre la app para usarla.';if(!locked)render()}})}
-window.__cg={rosterToken,logoEnc,logoSrc,infoToken,trStats,scanText,qrPng,pixEnc,phSrc,applyRate,get S(){return S},get K(){return K},get locked(){return locked},BK,writeBak,serialize,lockNow,persist:()=>persistQ,render,actions,doorScan,licInfo,memberToken,importCard,UI,gymCode,dayNum};
+window.__cg={rosterToken,nutToken,logoEnc,logoSrc,infoToken,trStats,scanText,qrPng,pixEnc,phSrc,applyRate,get S(){return S},get K(){return K},get locked(){return locked},BK,writeBak,serialize,lockNow,persist:()=>persistQ,render,actions,doorScan,licInfo,memberToken,importCard,UI,gymCode,dayNum};
 if(!locked)loadHandle();
 render();
 })();
