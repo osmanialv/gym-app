@@ -12526,7 +12526,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v1.044',DEV_PHONE='';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v1.045',DEV_PHONE='';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -12675,7 +12675,9 @@ function importInfo(text){const p=parsePayload(text,'CG1I.');if(!p||p[0]!=='i'||
   if(!c.info||p[2]>=c.info.ts)c.info={ts:p[2],logo:p[3],hrs:p[4],addr:p[5],soc:p[6],promo:p[7],plans:p[8]};UI.cardG=p[1];save();return true}
 function importAny(text){const tk=String(text).match(/CG1[A-Z]\.[A-Za-z0-9_.\-]+/g)||[];if(!tk.length){toast('Ese código no es válido');return false}
   const ord={'CG1M.':0,'CG1I.':1,'CG1V.':2,'CG1W.':3,'CG1N.':4,'CG1U.':5,'CG1A.':6,'CG1D.':7,'CG1H.':8,'CG1Q.':9};tk.sort((a,b)=>(ord[a.slice(0,5)]??9)-(ord[b.slice(0,5)]??9));let ok=false;
-  for(const t of tk){const k=t.slice(0,5);if(k==='CG1M.'){if(importCard(t))ok=true}else if(k==='CG1I.'){if(importInfo(t))ok=true}else if(k==='CG1V.'){if(importEvents(t))ok=true}else if(k==='CG1W.'){if(importWod(t))ok=true}else if(k==='CG1N.'){if(importRoster(t))ok=true}else if(k==='CG1U.'){if(importNut(t))ok=true}else if(k==='CG1A.'){if(importAltas(t))ok=true}else if(k==='CG1D.'){if(importDir(t))ok=true}else if(k==='CG1H.'){if(importHandover(t))ok=true}else if(k==='CG1Q.'){if(importPlan(t))ok=true}}
+  let stashed=0;for(const t of tk){const k=t.slice(0,5);if(k!=='CG1M.'&&S.mode==='socio'&&!S.cards.length){const L=S.stash||(S.stash=[]);if(!L.includes(t))L.push(t);S.stash=L.slice(-6);stashed++;continue}if(k==='CG1M.'){if(importCard(t))ok=true}else if(k==='CG1I.'){if(importInfo(t))ok=true}else if(k==='CG1V.'){if(importEvents(t))ok=true}else if(k==='CG1W.'){if(importWod(t))ok=true}else if(k==='CG1N.'){if(importRoster(t))ok=true}else if(k==='CG1U.'){if(importNut(t))ok=true}else if(k==='CG1A.'){if(importAltas(t))ok=true}else if(k==='CG1D.'){if(importDir(t))ok=true}else if(k==='CG1H.'){if(importHandover(t))ok=true}else if(k==='CG1Q.'){if(importPlan(t))ok=true}}
+  if(S.cards.length&&(S.stash||[]).length){const L=S.stash;S.stash=[];if(importAny(L.join(' ')))ok=true}
+  if(stashed&&!ok){save();toast('Guardé este código. Agrega tu tarjeta (CG1M) y se aplicará solo.');return false}
   if(ok){UI.flash='Guardado';render()}return ok}
 const updBtn=()=>`<div class="sub ctr">MyGym ${esc(APP_VER)}</div><button class="ghost" data-act="updApp">Buscar actualización (no borra tus datos)</button>`;
 function supportCard(){return DEV_CARD?`<h2>Apoya el desarrollo</h2><div class="card"><div class="sub">MyGym lo mantiene una sola persona. Si te sirve, puedes colaborar con una transferencia desde Transfermóvil, la cantidad que quieras.</div><div class="mono big2">${esc(DEV_CARD.replace(/(\d{4})(?=\d)/g,'$1 '))}</div>${DEV_NAME?`<div class="sub">A nombre de ${esc(DEV_NAME)}</div>`:''}<button class="btn" data-act="copyDev">Copiar número de tarjeta</button><div class="note">En Transfermóvil: Transferir › A tarjeta › pega el número. Gracias por apoyar.</div></div>`:''}
