@@ -118,6 +118,8 @@ details.ros .notes{margin:10px 0 0;display:flex;flex-direction:column;gap:6px}de
 .lnk{background:none;border:0;color:#B3261E;font-size:12px;text-decoration:underline;padding:0 0 0 6px;cursor:pointer;width:auto}details.ros2{padding:12px 0}details.ros2 label{display:block;margin:14px 0 6px!important;font-size:13px;font-weight:600;color:#3A4150}details.ros2 .btn,details.ros2 .ghost,details.ros2 .as{margin-top:10px}
 
 .rutDay{padding:10px 12px;border-radius:12px;margin:6px 0;background:#F7F5F0;white-space:pre-line}.rutDay.today{background:#E5F3EA;border:1.5px solid #17653F}.rutDay b{display:block;font-size:13px;margin-bottom:2px}
+
+.aiB{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.aiB button{width:auto;flex:1 1 140px}details.ai textarea{margin-top:10px}
 </style>
 </head>
 <body>
@@ -12526,7 +12528,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v1.046',DEV_PHONE='';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v1.047',DEV_PHONE='';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -12711,7 +12713,7 @@ function importNut(text){const p=parsePayload(text,'CG1U.');if(!p||p[0]!=='u'||t
   const c=S.cards.find(x=>x.g===p[1]);if(!c){toast('Primero agrega tu tarjeta de ese gimnasio');return false}
   if(c.m!==p[2]){UI.warn='Este plan de nutrición es de otro socio, no el tuyo.';render();return false}
   if(!c.nut||p[5]>=c.nut.ts)c.nut={a:p[4],ts:p[5],tx:p[6]};UI.cardG=c.g;save();return true}
-function nutHtml(c){const n=c.nut;return n?`<h2>Mi plan de nutrición</h2><div class="card"><div class="sub">De ${esc(n.a)} · ${fmtDay(dayNum(n.ts*60000))}</div><div class="wod">${esc(n.tx)}</div><div class="sub">Es una guía de tu entrenador. Si tienes alguna condición de salud, consúltalo con tu médico.</div></div>`:''}
+function nutHtml(c){const n=c.nut;return n?`<h2>Mi plan de nutrición</h2><div class="card"><div class="sub">De ${esc(n.a)} · ${fmtDay(dayNum(n.ts*60000))}</div><div class="wod">${esc(n.tx)}</div><div class="sub">Es una guía de tu entrenador. Si tienes alguna condición de salud, consúltalo con tu médico.</div></div>${aiHtml('Consultar mi plan de nutrición con IA','Este es el plan de nutrición que me dio mi entrenador:\n\n'+n.tx+'\n\nNo lo cambies. Ayúdame a seguirlo: explícame cada comida, dame sustitutos de alimentos que se consigan fácil en Cuba si me falta alguno (manteniendo más o menos las mismas porciones y proteína), y consejos prácticos para cumplirlo. Responde en español, claro y breve.')}`:''}
 const lastVisit=id=>{let m=0;for(const a of S.att)if(a.m===id&&a.ts>m)m=a.ts;return m};
 function rosterStat(r){const t=dayNum(),l=r.l.map(m=>{const lv=lastVisit(m[0]),dd=lv?t-dayNum(lv):null;return{m,lv,dd,today:dd===0,due:m[3]<t||m[3]-t<=7,exp:m[3]<t,miss:dd===null||dd>=7}});return l}
 function rosterMsg(x){const m=x.m,f=(m[1]||'').split(' ')[0];
@@ -12742,7 +12744,7 @@ ${m[5]?`<a class="btn as" target="_blank" rel="noopener" href="${wa(m[5],rosterM
 ${n.n.length?`<div class="notes">${n.n.slice(-4).reverse().map(z=>`<div class="sub">📝 ${fmtDay(z.d)}: ${esc(z.tx)}</div>`).join('')}</div>`:''}
 <label>Marcas (peso, repeticiones, tiempo)</label><div class="two2n"><input class="rnE" maxlength="30" placeholder="Ejercicio"><input class="rnV" maxlength="20" placeholder="Marca"><button class="ghost" data-act="rnPr">Añadir</button></div>
 ${n.pr.length?`<div class="notes">${n.pr.slice(-5).reverse().map(z=>`<div class="sub">🏆 ${fmtDay(z.d)}: ${esc(z.e)} — <b>${esc(z.v)}</b></div>`).join('')}</div>`:''}
-<label>Plan de nutrición</label><textarea class="rnU" data-grow rows="4" maxlength="1000" placeholder="Comidas del día, porciones, hidratación, qué evitar…">${esc(n.nu)}</textarea><button class="ghost" data-act="rnNut">Guardar y crear código para el socio</button><div class="nutOut"></div>
+<label>Plan de nutrición</label><textarea class="rnU" data-grow rows="4" maxlength="1000" placeholder="Comidas del día, porciones, hidratación, qué evitar…">${esc(n.nu)}</textarea><button class="ghost" data-act="rnNut">Guardar y crear código para el socio</button><div class="nutOut"></div>${aiHtml('Ayuda de IA para el plan de nutrición','Soy entrenador personal en Cuba. Ayúdame a redactar un plan de nutrición sencillo para un socio.\nSexo: '+(m[4]==='F'?'mujer':m[4]==='M'?'hombre':'(sin indicar)')+'\nObjetivo: '+(n.o||'(sin indicar)')+'\nLesiones y notas: '+(n.n.slice(-3).map(z=>z.tx).join('; ')||'ninguna')+'\nEdad, peso y estatura: (completar)\n\nUsa alimentos que se consigan en Cuba y porciones en medidas caseras. Estructura: desayuno, almuerzo, merienda, cena e hidratación. No des diagnósticos médicos. Responde en español, en lista corta.','Incluye el objetivo y notas del socio: no los envíes si no quieres compartirlos.')}
 <label>Rutina para este socio</label><textarea class="rnR" rows="3" maxlength="600" placeholder="Escribe su rutina personalizada">${esc(n.ru)}</textarea><button class="ghost" data-act="rnRut">${m[5]?'Guardar y enviar por WhatsApp':'Guardar rutina'}</button></details>`}).join('')||'<div class="empty">Nadie en este filtro.</div>'}</div>
 <div class="sub">${r0?'Lista del '+fmtDay(dayNum(r.ts*60000))+'. ':''}Las visitas se cuentan con las tarjetas que escaneas en este teléfono.</div>${planHtml()}${addMHtml()}${handHtml(r0)}${paste}</div>`}
 function altasToken(){const l=(S.tnew||[]).map(x=>[x.id,x.name,x.phone||'',x.sx||'',x.from||'',x.fromName||'']);return'CG1A.'+b64u(enc.encode(JSON.stringify(['a',S.gym.id,normCode(S.dev.code),S.dev.name||'Entrenador',Math.floor(now()/60000),l])))}
@@ -12778,6 +12780,10 @@ function ownerImport(text){if(!S.gym||S.mode!=='gestor'){toast('Esto es para el 
     else if(k==='CG1A'){UI.asgN=0;if(importAltas(t))r.altas+=UI.asgN;else r.bad++}
     else r.bad++}
   save();return r}
+let aiN=0;
+function aiHtml(label,prompt,warn){const id='ai'+(aiN++);return`<details class="row hist ai"><summary>🤖 ${esc(label)}</summary><div class="sub">Se copia una pregunta lista para tu asistente de IA (ChatGPT, Claude, Gemini u otro). Puedes editarla antes. ${warn?esc(warn):''}</div><textarea class="aiT" data-grow rows="6">${esc(prompt)}</textarea>
+<div class="aiB"><button class="btn" data-act="aiCopy">Copiar pregunta</button><button class="ghost" data-act="aiShare">Compartir…</button><button class="ghost" data-act="aiOpen" data-p="gpt">Abrir en ChatGPT</button><button class="ghost" data-act="aiOpen" data-p="cl">Abrir en Claude</button></div>
+<div class="sub">La IA puede equivocarse. En dietas, lesiones o dolor, confirma con tu entrenador o con un médico.</div></details>`}
 const dIx=()=>(dayNum()+3)%7,wkStart=()=>dayNum()-dIx();
 function planToken(kind,target,title,days){return'CG1Q.'+b64u(enc.encode(JSON.stringify(['q',S.gym.id,kind,target,normCode(S.dev.code),S.dev.name||'Entrenador',Math.floor(now()/60000),wkStart(),title||'',days])))}
 function importPlan(text){const p=parsePayload(text,'CG1Q.');if(!p||p[0]!=='q'||!Array.isArray(p[9])){toast('Esa rutina no es válida');return false}
@@ -12815,7 +12821,7 @@ function wodOut(tx,d){const own=S.mode==='gestor';
 function wodHist(){const own=S.mode==='gestor',l=(S.wods||[]).filter(x=>x.sc===(own?'g':'t'));if(!l.length)return'';
   return`<h2>Historial de WOD</h2><div class="list">${l.map((w,i)=>({w,i})).reverse().slice(0,30).map(({w,i})=>`<details class="row hist"><summary><b>${w.d===dayNum()?'Hoy':fmtDay(w.d)}</b> · ${esc(w.tx.split('\n')[0].slice(0,40))}</summary><div class="wod">${esc(w.tx)}</div><button class="ghost" data-act="wodReuse" data-i="${i}">Usar como base</button><button class="ghost" data-act="wodResend" data-i="${i}">Ver código y QR de ese día</button></details>`).join('')}</div>`}
 function wodCard(){const own=S.mode==='gestor',last=(S.wods||[]).filter(w=>w.sc===(own?'g':'t')).slice(-1)[0];
-  return`<h2>WOD del día</h2><div class="card"><div class="sub">${own?'Lo verán todos tus socios.':'Lo verán los socios que te asignó el dueño.'} Se envía como un código por WhatsApp.</div>${own?'':`<div class="sub">Tu código de entrenador: <b>${esc(S.dev.code)}</b> (pásaselo al dueño).</div>`}<textarea id="wt" data-grow="1" rows="4" maxlength="700" placeholder="Ej: 5 rondas: 10 sentadillas, 10 flexiones, 200 m trote">${last&&last.d===dayNum()?esc(last.tx):''}</textarea><button class="btn" data-act="mkWod">Crear código del WOD</button><div id="wodout"></div></div>${wodHist()}`}
+  return`<h2>WOD del día</h2><div class="card"><div class="sub">${own?'Lo verán todos tus socios.':'Lo verán los socios que te asignó el dueño.'} Se envía como un código por WhatsApp.</div>${own?'':`<div class="sub">Tu código de entrenador: <b>${esc(S.dev.code)}</b> (pásaselo al dueño).</div>`}<textarea id="wt" data-grow="1" rows="4" maxlength="700" placeholder="Ej: 5 rondas: 10 sentadillas, 10 flexiones, 200 m trote">${last&&last.d===dayNum()?esc(last.tx):''}</textarea><button class="btn" data-act="mkWod">Crear código del WOD</button><div id="wodout"></div></div>${aiHtml('Ideas de WOD con IA','Soy entrenador en un gimnasio privado en Cuba. Dame un WOD de 45 minutos para un grupo mixto de nivel intermedio con equipo básico (barras, mancuernas, kettlebells, cuerda, bancos). Incluye calentamiento, bloque principal con tiempos o repeticiones, vuelta a la calma y versiones más fáciles para principiantes. Formato corto, listo para copiar. Responde en español.')}${wodHist()}`}
 function attChart(){const t=dayNum(),hrs=new Array(24).fill(0),wd=new Array(7).fill(0);let n=0;
   for(const a of S.att){if(dayNum(a.ts)<t-30)continue;{const m=memberById(a.m);if(m&&m.baja)continue}const d=new Date(a.ts);hrs[d.getHours()]++;wd[(d.getDay()+6)%7]++;n++}
   if(!n)return'<h2>Asistencia (30 días)</h2><div class="card"><div class="empty">Todavía no hay entradas para mostrar.</div></div>';
@@ -13086,6 +13092,8 @@ function scanText(t){return importAny(t)}
 function wodHtml(c){const w=c.wods||[],t=dayNum(),one=(sc,lab)=>{const x=w.filter(y=>y.s===sc).slice(-1)[0];return x?`<div class="card"><div class="nm">${lab}</div><div class="sub">${x.d===t?'Hoy':fmtDay(x.d)}${x.d<t-1?' · puede estar desactualizado':''}</div><div class="wod">${esc(x.tx)}</div></div>`:''};
   const a=one('g','WOD de '+esc(c.gn)),b=c.tr?one('t','WOD de '+esc(c.trn||'tu entrenador')):'';
   return`<h2>Hoy · WOD</h2>${a+b||'<div class="empty">Aún no hay WOD. Cuando el gimnasio lo envíe, pega el código en la casilla de abajo.</div>'}`}
+function aiWodS(c){const w=(c.wods||[]).filter(x=>x.d<=dayNum()).sort((a,b)=>a.d-b.d).slice(-2).reverse();if(!w.length)return'';
+  return aiHtml('Consultar el WOD con IA','Soy socio de un gimnasio en Cuba. Este es el WOD de hoy:\n\n'+w.map(x=>x.tx).join('\n---\n')+'\n\nMi nivel: (principiante / intermedio / avanzado)\nLesiones o molestias: (ninguna)\nEquipo disponible: (el del gimnasio)\n\nExplícame cada ejercicio con su técnica correcta, cuánto debo calentar, cómo escalarlo para mi nivel y qué errores evitar. Responde en español, claro y breve.')}
 function wodHistHtml(c){const w=(c.wods||[]).slice().sort((a,b)=>b.d-a.d||a.s.localeCompare(b.s));if(!w.length)return'';
   return`<h2>Historial de WOD</h2><div class="sub">Toca una fecha para ver ese WOD si faltaste.</div><div class="list">${w.slice(0,40).map(x=>`<details class="row hist"><summary><b>${x.d===dayNum()?'Hoy':fmtDay(x.d)}</b> · ${x.s==='g'?esc(c.gn):esc(x.a||'Entrenador')}</summary><div class="wod">${esc(x.tx)}</div></details>`).join('')}</div>`}
 function infoHtml(c){const i=c.info;if(!i)return`<h2>Mi gimnasio</h2><div class="empty">Aún no tienes la información del gimnasio. Pídesela al gimnasio y pégala aquí.</div>`;
@@ -13100,6 +13108,7 @@ function socioView(){
     const c=cs.find(x=>x.g===UI.cardG)||cs[0],t=dayNum(),ok=c.exp>=t;
     h+=evBanner(c)+(UI.warn?`<div class="warnBox"><b>⚠️ Atención</b><div>${esc(UI.warn)}</div><button class="ghost" data-act="okWarn">Entendido</button></div>`:'')+(cs.length>1?'<div class="sub">Mis gimnasios · toca uno para cambiar</div>':'')+`<div class="chips">${cs.map(x=>`<button class="${x.g===c.g?'on':''}" data-act="pickCard" data-g="${esc(x.g)}">${esc(x.gn)}</button>`).join('')}</div>
 ${wodHtml(c)}
+${aiWodS(c)}
 ${evHtml(c)}
 ${rutHtml(c)}
 ${nutHtml(c)}
@@ -13237,6 +13246,9 @@ const actions={
   copyAlt(){copyText(UI.altTok||'')},
   impAll(){const r=ownerImport(val('ia'));if(!r)return;const a=[];if(r.att)a.push(r.att+' entradas');if(r.ph)a.push(r.ph+(r.ph===1?' foto':' fotos'));if(r.altas)a.push(r.altas+(r.altas===1?' socio asignado a un entrenador':' socios asignados a un entrenador'));
     if(!a.length){toast(r.bad?'No encontré nada válido para este gimnasio':'No había nada nuevo');return}UI.flash='Importado: '+a.join(' · ');render()},
+  aiCopy(d,ev){const t=ev.target.closest('.ai').querySelector('.aiT').value;copyText(t)},
+  async aiShare(d,ev){const t=ev.target.closest('.ai').querySelector('.aiT').value;if(navigator.share){try{await navigator.share({text:t})}catch(e){}}else copyText(t)},
+  aiOpen(d,ev){const t=ev.target.closest('.ai').querySelector('.aiT').value;copyText(t);const q=encodeURIComponent(t.slice(0,1800));window.open(d.p==='cl'?'https://claude.ai/new?q='+q:'https://chatgpt.com/?q='+q,'_blank')},
   rf(d){UI.rf=d.f;render()},
   rnObj(d,ev){const r=ev.target.closest('.ros');if(!r)return;RN(r.dataset.mid).o=r.querySelector('.rnO').value.trim();save();toast('Objetivo guardado')},
   rnNote(d,ev){const r=ev.target.closest('.ros'),v=r&&r.querySelector('.rnN').value.trim();if(!v){toast('Escribe la nota');return}RN(r.dataset.mid).n.push({d:dayNum(),tx:v});save();UI.openMid=r.dataset.mid;render()},
