@@ -120,6 +120,8 @@ details.ros .notes{margin:10px 0 0;display:flex;flex-direction:column;gap:6px}de
 .rutDay{padding:10px 12px;border-radius:12px;margin:6px 0;background:#F7F5F0;white-space:pre-line}.rutDay.today{background:#E5F3EA;border:1.5px solid #17653F}.rutDay b{display:block;font-size:13px;margin-bottom:2px}
 
 .aiB{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.aiB button{width:auto;flex:1 1 140px}details.ai textarea{margin-top:10px}
+
+.mkRow{padding:10px 0;border-bottom:1px solid #ECE9E2}.mkRow:last-child{border-bottom:0}.mkH{display:flex;justify-content:space-between;align-items:center;gap:8px}
 </style>
 </head>
 <body>
@@ -12528,7 +12530,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v1.047',DEV_PHONE='';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v1.048',DEV_PHONE='';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -12676,8 +12678,8 @@ function importInfo(text){const p=parsePayload(text,'CG1I.');if(!p||p[0]!=='i'||
   const c=S.cards.find(x=>x.g===p[1]);if(!c){toast('Primero agrega tu tarjeta de ese gimnasio');return false}
   if(!c.info||p[2]>=c.info.ts)c.info={ts:p[2],logo:p[3],hrs:p[4],addr:p[5],soc:p[6],promo:p[7],plans:p[8]};UI.cardG=p[1];save();return true}
 function importAny(text){const tk=String(text).match(/CG1[A-Z]\.[A-Za-z0-9_.\-]+/g)||[];if(!tk.length){toast('Ese código no es válido');return false}
-  const ord={'CG1M.':0,'CG1I.':1,'CG1V.':2,'CG1W.':3,'CG1N.':4,'CG1U.':5,'CG1A.':6,'CG1D.':7,'CG1H.':8,'CG1Q.':9};tk.sort((a,b)=>(ord[a.slice(0,5)]??9)-(ord[b.slice(0,5)]??9));let ok=false;
-  let stashed=0;for(const t of tk){const k=t.slice(0,5);if(k!=='CG1M.'&&S.mode==='socio'&&!S.cards.length){const L=S.stash||(S.stash=[]);if(!L.includes(t))L.push(t);S.stash=L.slice(-6);stashed++;continue}if(k==='CG1M.'){if(importCard(t))ok=true}else if(k==='CG1I.'){if(importInfo(t))ok=true}else if(k==='CG1V.'){if(importEvents(t))ok=true}else if(k==='CG1W.'){if(importWod(t))ok=true}else if(k==='CG1N.'){if(importRoster(t))ok=true}else if(k==='CG1U.'){if(importNut(t))ok=true}else if(k==='CG1A.'){if(importAltas(t))ok=true}else if(k==='CG1D.'){if(importDir(t))ok=true}else if(k==='CG1H.'){if(importHandover(t))ok=true}else if(k==='CG1Q.'){if(importPlan(t))ok=true}}
+  const ord={'CG1M.':0,'CG1I.':1,'CG1V.':2,'CG1W.':3,'CG1N.':4,'CG1U.':5,'CG1A.':6,'CG1D.':7,'CG1H.':8,'CG1Q.':9,'CG1K.':10};tk.sort((a,b)=>(ord[a.slice(0,5)]??9)-(ord[b.slice(0,5)]??9));let ok=false;
+  let stashed=0;for(const t of tk){const k=t.slice(0,5);if(k!=='CG1M.'&&S.mode==='socio'&&!S.cards.length){const L=S.stash||(S.stash=[]);if(!L.includes(t))L.push(t);S.stash=L.slice(-6);stashed++;continue}if(k==='CG1M.'){if(importCard(t))ok=true}else if(k==='CG1I.'){if(importInfo(t))ok=true}else if(k==='CG1V.'){if(importEvents(t))ok=true}else if(k==='CG1W.'){if(importWod(t))ok=true}else if(k==='CG1N.'){if(importRoster(t))ok=true}else if(k==='CG1U.'){if(importNut(t))ok=true}else if(k==='CG1A.'){if(importAltas(t))ok=true}else if(k==='CG1D.'){if(importDir(t))ok=true}else if(k==='CG1H.'){if(importHandover(t))ok=true}else if(k==='CG1Q.'){if(importPlan(t))ok=true}else if(k==='CG1K.'){if(importMarks(t))ok=true}}
   if(S.cards.length&&(S.stash||[]).length){const L=S.stash;S.stash=[];if(importAny(L.join(' ')))ok=true}
   if(stashed&&!ok){save();toast('Guardé este código. Agrega tu tarjeta (CG1M) y se aplicará solo.');return false}
   if(ok){UI.flash='Guardado';render()}return ok}
@@ -12713,6 +12715,15 @@ function importNut(text){const p=parsePayload(text,'CG1U.');if(!p||p[0]!=='u'||t
   const c=S.cards.find(x=>x.g===p[1]);if(!c){toast('Primero agrega tu tarjeta de ese gimnasio');return false}
   if(c.m!==p[2]){UI.warn='Este plan de nutrición es de otro socio, no el tuyo.';render();return false}
   if(!c.nut||p[5]>=c.nut.ts)c.nut={a:p[4],ts:p[5],tx:p[6]};UI.cardG=c.g;save();return true}
+function markToken(mid){const n=RN(mid);return'CG1K.'+b64u(enc.encode(JSON.stringify(['k',S.gym.id,mid,normCode(S.dev.code),S.dev.name||'Entrenador',Math.floor(now()/60000),n.o||'',n.pr.slice(-40).map(z=>[z.d,z.e,z.v])])))}
+function importMarks(text){const p=parsePayload(text,'CG1K.');if(!p||p[0]!=='k'||!Array.isArray(p[7])){toast('Ese código de marcas no es válido');return false}
+  const c=S.cards.find(x=>x.g===p[1]);if(!c){toast('Primero agrega tu tarjeta de ese gimnasio');return false}
+  if(c.m!==p[2]){UI.warn='Estas marcas son de otro socio, no tuyas.';render();return false}
+  if(!c.mk||p[5]>=c.mk.ts)c.mk={a:p[4],ts:p[5],o:p[6],pr:p[7]};UI.cardG=c.g;save();return true}
+function marksHtml(c){const k=c.mk;if(!k||!k.pr.length)return'';const g=new Map();for(const r of k.pr){const key=String(r[1]).trim().toLowerCase();if(!g.has(key))g.set(key,{n:r[1],l:[]});g.get(key).l.push(r)}
+  const num=v=>{const m=String(v).replace(',','.').match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):null};
+  return`<h2>Mis marcas</h2><div class="card"><div class="sub">Registradas por ${esc(k.a)}${k.o?' · Objetivo: '+esc(k.o):''}</div>${[...g.values()].map(x=>{x.l.sort((a,b)=>a[0]-b[0]);const last=x.l[x.l.length-1],prev=x.l[x.l.length-2],a=num(last[2]),b=prev?num(prev[2]):null,d=a!=null&&b!=null&&a!==b?(a>b?'▲ +':'▼ ')+Math.round((a-b)*100)/100:'';
+    return`<div class="mkRow"><div class="mkH"><b>${esc(x.n)}</b><span class="chip ok">${esc(last[2])}${d?' · '+d:''}</span></div><div class="sub">${x.l.slice().reverse().slice(0,5).map(r=>fmtDay(r[0])+': '+esc(r[2])).join(' · ')}</div></div>`}).join('')}</div>`}
 function nutHtml(c){const n=c.nut;return n?`<h2>Mi plan de nutrición</h2><div class="card"><div class="sub">De ${esc(n.a)} · ${fmtDay(dayNum(n.ts*60000))}</div><div class="wod">${esc(n.tx)}</div><div class="sub">Es una guía de tu entrenador. Si tienes alguna condición de salud, consúltalo con tu médico.</div></div>${aiHtml('Consultar mi plan de nutrición con IA','Este es el plan de nutrición que me dio mi entrenador:\n\n'+n.tx+'\n\nNo lo cambies. Ayúdame a seguirlo: explícame cada comida, dame sustitutos de alimentos que se consigan fácil en Cuba si me falta alguno (manteniendo más o menos las mismas porciones y proteína), y consejos prácticos para cumplirlo. Responde en español, claro y breve.')}`:''}
 const lastVisit=id=>{let m=0;for(const a of S.att)if(a.m===id&&a.ts>m)m=a.ts;return m};
 function rosterStat(r){const t=dayNum(),l=r.l.map(m=>{const lv=lastVisit(m[0]),dd=lv?t-dayNum(lv):null;return{m,lv,dd,today:dd===0,due:m[3]<t||m[3]-t<=7,exp:m[3]<t,miss:dd===null||dd>=7}});return l}
@@ -12744,6 +12755,7 @@ ${m[5]?`<a class="btn as" target="_blank" rel="noopener" href="${wa(m[5],rosterM
 ${n.n.length?`<div class="notes">${n.n.slice(-4).reverse().map(z=>`<div class="sub">📝 ${fmtDay(z.d)}: ${esc(z.tx)}</div>`).join('')}</div>`:''}
 <label>Marcas (peso, repeticiones, tiempo)</label><div class="two2n"><input class="rnE" maxlength="30" placeholder="Ejercicio"><input class="rnV" maxlength="20" placeholder="Marca"><button class="ghost" data-act="rnPr">Añadir</button></div>
 ${n.pr.length?`<div class="notes">${n.pr.slice(-5).reverse().map(z=>`<div class="sub">🏆 ${fmtDay(z.d)}: ${esc(z.e)} — <b>${esc(z.v)}</b></div>`).join('')}</div>`:''}
+${n.pr.length?`<button class="ghost" data-act="rnMarks">Enviar mis marcas al socio</button><div class="marksOut"></div>`:''}
 <label>Plan de nutrición</label><textarea class="rnU" data-grow rows="4" maxlength="1000" placeholder="Comidas del día, porciones, hidratación, qué evitar…">${esc(n.nu)}</textarea><button class="ghost" data-act="rnNut">Guardar y crear código para el socio</button><div class="nutOut"></div>${aiHtml('Ayuda de IA para el plan de nutrición','Soy entrenador personal en Cuba. Ayúdame a redactar un plan de nutrición sencillo para un socio.\nSexo: '+(m[4]==='F'?'mujer':m[4]==='M'?'hombre':'(sin indicar)')+'\nObjetivo: '+(n.o||'(sin indicar)')+'\nLesiones y notas: '+(n.n.slice(-3).map(z=>z.tx).join('; ')||'ninguna')+'\nEdad, peso y estatura: (completar)\n\nUsa alimentos que se consigan en Cuba y porciones en medidas caseras. Estructura: desayuno, almuerzo, merienda, cena e hidratación. No des diagnósticos médicos. Responde en español, en lista corta.','Incluye el objetivo y notas del socio: no los envíes si no quieres compartirlos.')}
 <label>Rutina para este socio</label><textarea class="rnR" rows="3" maxlength="600" placeholder="Escribe su rutina personalizada">${esc(n.ru)}</textarea><button class="ghost" data-act="rnRut">${m[5]?'Guardar y enviar por WhatsApp':'Guardar rutina'}</button></details>`}).join('')||'<div class="empty">Nadie en este filtro.</div>'}</div>
 <div class="sub">${r0?'Lista del '+fmtDay(dayNum(r.ts*60000))+'. ':''}Las visitas se cuentan con las tarjetas que escaneas en este teléfono.</div>${planHtml()}${addMHtml()}${handHtml(r0)}${paste}</div>`}
@@ -13111,6 +13123,7 @@ ${wodHtml(c)}
 ${aiWodS(c)}
 ${evHtml(c)}
 ${rutHtml(c)}
+${marksHtml(c)}
 ${nutHtml(c)}
 <div class="card ctr">${c.ph?`<img class="ph big" alt="" src="${phSrc(c.ph)}">`:''}<div class="qr">${qrSvg(c.tok,250)}</div><div class="nm big3">${esc(c.n)}</div><div class="sub">${c.tr?'🏋️ Tu entrenador: <b>'+esc(c.trn||'asignado')+'</b>':'Sin entrenador asignado'}</div>
 <span class="chip ${ok?(c.exp-t<=7?'warn':'ok'):'bad'}">${ok?'Al día hasta '+fmtDay(c.exp):(c.exp?'Vencida el '+fmtDay(c.exp):'Sin pago')}</span><div class="sub">${esc(c.plan)} · Muéstralo en la puerta. Funciona sin conexión.</div></div>
@@ -13249,6 +13262,9 @@ const actions={
   aiCopy(d,ev){const t=ev.target.closest('.ai').querySelector('.aiT').value;copyText(t)},
   async aiShare(d,ev){const t=ev.target.closest('.ai').querySelector('.aiT').value;if(navigator.share){try{await navigator.share({text:t})}catch(e){}}else copyText(t)},
   aiOpen(d,ev){const t=ev.target.closest('.ai').querySelector('.aiT').value;copyText(t);const q=encodeURIComponent(t.slice(0,1800));window.open(d.p==='cl'?'https://claude.ai/new?q='+q:'https://chatgpt.com/?q='+q,'_blank')},
+  rnMarks(d,ev){const r=ev.target.closest('.ros');if(!r)return;const mid=r.dataset.mid,tok=markToken(mid),m=((S.roster||{}).l||[]).find(x=>x[0]===mid)||[],n=RN(mid);
+    const txt=n.pr.slice(-8).map(z=>'• '+z.e+': '+z.v).join('\n'),msg='Hola '+(m[1]||'').split(' ')[0]+', estas son tus marcas en '+S.gym.name+':\n'+txt+'\n\nPara verlas siempre y ver tu progreso, pega este código en MyGym → Soy socio:\n'+tok;UI.mkTok=tok;
+    r.querySelector('.marksOut').innerHTML=`${tok.length<2200?`<div class="qr">${qrSvg(tok,220)}</div>`:''}<a class="btn as" target="_blank" rel="noopener" href="${wa(m[5]||'',msg)}">Enviar por WhatsApp</a><textarea rows="2" readonly class="rcode">${esc(tok)}</textarea>`},
   rf(d){UI.rf=d.f;render()},
   rnObj(d,ev){const r=ev.target.closest('.ros');if(!r)return;RN(r.dataset.mid).o=r.querySelector('.rnO').value.trim();save();toast('Objetivo guardado')},
   rnNote(d,ev){const r=ev.target.closest('.ros'),v=r&&r.querySelector('.rnN').value.trim();if(!v){toast('Escribe la nota');return}RN(r.dataset.mid).n.push({d:dayNum(),tx:v});save();UI.openMid=r.dataset.mid;render()},
@@ -13398,7 +13414,7 @@ function after(){}
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('./sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&S&&S.mode){UI.flash='Hay una versión nueva. Cierra y abre la app para usarla.';if(!locked)render()}})}
-window.__cg={planToken,rosterToken,nutToken,dirToken,handoverToken,logoEnc,logoSrc,infoToken,trStats,scanText,qrPng,pixEnc,phSrc,applyRate,get S(){return S},get K(){return K},get locked(){return locked},BK,writeBak,serialize,lockNow,persist:()=>persistQ,render,actions,doorScan,licInfo,memberToken,importCard,UI,gymCode,dayNum};
+window.__cg={markToken,planToken,rosterToken,nutToken,dirToken,handoverToken,logoEnc,logoSrc,infoToken,trStats,scanText,qrPng,pixEnc,phSrc,applyRate,get S(){return S},get K(){return K},get locked(){return locked},BK,writeBak,serialize,lockNow,persist:()=>persistQ,render,actions,doorScan,licInfo,memberToken,importCard,UI,gymCode,dayNum};
 if(!locked)loadHandle();
 render();
 })();
