@@ -12526,7 +12526,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v1.045',DEV_PHONE='';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v1.046',DEV_PHONE='';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -12904,7 +12904,8 @@ function askRole(r){const n={gestor:'dueño',puerta:'entrenador',socio:'socio'}[
   if(!K&&!ENV){S.mode=r;save();render();return}
   root.innerHTML=`<div class="page lock"><h1>Entrar como ${n}</h1><p class="lead">Escribe tu PIN${S.gym?' para entrar a '+esc(S.gym.name):''}.</p><input id="apin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN"><button class="btn" data-act="enterRole" data-r="${r}">Entrar</button><button class="ghost" data-act="roleBack">Volver</button></div>`;
   const i=$('#apin');if(i)i.focus()}
-const stripAlt=st=>{const c=Object.assign({},st);delete c.alt;c.mode=null;return c};
+const stripAlt=st=>{const c=Object.assign({},st);delete c.alt;c.mode=null;c.cards=[];return c};
+const mergeCards=(a,b)=>{const m=new Map();for(const c of (b||[]).concat(a||[])){const o=m.get(c.g);if(!o||(c.upd||0)>=(o.upd||0))m.set(c.g,c)}return[...m.values()]};
 function gymsCard(){const alt=S.alt||[];if(!alt.length&&!(S.gym&&S.gym.sk))return'';
   const row=(st,i)=>`<div class="row"><div class="grow"><div class="nm">${esc(st.gym?st.gym.name:'Gimnasio nuevo (sin crear)')}</div><div class="sub">${i<0?'Activo ahora':st.gym&&st.gym.sk?'Dueño':st.gym?'Entrenador':'Sin crear'}</div></div>${i<0?'<span class="chip ok">Activo</span>':`<button class="ghost small" data-act="swGym" data-i="${i}">Cambiar</button>${st.gym?'':`<button class="lnk" data-act="delGym" data-i="${i}">Quitar</button>`}`}</div>`;
   return`<h2>Mis gimnasios</h2><div class="card"><div class="sub">Cada gimnasio tiene sus propios socios, pagos, entrenadores y licencia. Todos se abren con el mismo PIN.</div><div class="list">${row(S,-1)}${alt.map((st,i)=>row(st,i)).join('')}</div>${S.gym&&S.gym.sk?'<button class="btn" data-act="addGym">➕ Agregar otro gimnasio</button>':''}</div>`}
@@ -13097,7 +13098,7 @@ function socioView(){
   let h='';
   if(cs.length){
     const c=cs.find(x=>x.g===UI.cardG)||cs[0],t=dayNum(),ok=c.exp>=t;
-    h+=evBanner(c)+(UI.warn?`<div class="warnBox"><b>⚠️ Atención</b><div>${esc(UI.warn)}</div><button class="ghost" data-act="okWarn">Entendido</button></div>`:'')+`<div class="chips">${cs.map(x=>`<button class="${x.g===c.g?'on':''}" data-act="pickCard" data-g="${esc(x.g)}">${esc(x.gn)}</button>`).join('')}</div>
+    h+=evBanner(c)+(UI.warn?`<div class="warnBox"><b>⚠️ Atención</b><div>${esc(UI.warn)}</div><button class="ghost" data-act="okWarn">Entendido</button></div>`:'')+(cs.length>1?'<div class="sub">Mis gimnasios · toca uno para cambiar</div>':'')+`<div class="chips">${cs.map(x=>`<button class="${x.g===c.g?'on':''}" data-act="pickCard" data-g="${esc(x.g)}">${esc(x.gn)}</button>`).join('')}</div>
 ${wodHtml(c)}
 ${evHtml(c)}
 ${rutHtml(c)}
@@ -13155,8 +13156,8 @@ function manRes(q){q=q.toLowerCase();const el=$('#mres');if(!el)return;
 function readPlans(){document.querySelectorAll('.planRow').forEach(r=>{const p=planById(r.dataset.pid);if(p){p.name=r.querySelector('.pn').value.trim()||p.name;p.cur=r.querySelector('.pc').value;p.price=parseInt(r.querySelector('.pp').value,10)||0;p.days=Math.max(1,parseInt(r.querySelector('.pd').value,10)||30)}})}
 const actions={
   tab(d){UI.tab=d.t;UI.sub=null;UI.mid=null;UI.q='';render()},
-  swGym(d){const alt=S.alt||[],t=alt[+d.i];if(!t)return;const rest=alt.filter((_,j)=>j!==+d.i),old=stripAlt(S);t.alt=rest.concat([old]);t.mode=null;S=t;UI.tab='hoy';UI.sub=null;UI.mid=null;UI.cardG=null;save();render();toast('Gimnasio: '+(S.gym?S.gym.name:'nuevo'))},
-  addGym(){if(!(S.gym&&S.gym.sk))return;if(!confirm('¿Agregar otro gimnasio? Tendrá su propia licencia de prueba de 30 días.'))return;const n=fresh();n.dev.name=S.dev.name||'';n.cur=JSON.parse(JSON.stringify(S.cur||n.cur));n.alt=(S.alt||[]).concat([stripAlt(S)]);S=n;UI.tab='hoy';UI.sub=null;UI.mid=null;UI.cardG=null;save();render()},
+  swGym(d){const alt=S.alt||[],t=alt[+d.i];if(!t)return;const rest=alt.filter((_,j)=>j!==+d.i),cards=mergeCards(S.cards,t.cards),old=stripAlt(S);t.alt=rest.concat([old]);t.mode=null;t.cards=cards;S=t;UI.tab='hoy';UI.sub=null;UI.mid=null;UI.cardG=null;save();render();toast('Gimnasio: '+(S.gym?S.gym.name:'nuevo'))},
+  addGym(){if(!(S.gym&&S.gym.sk))return;if(!confirm('¿Agregar otro gimnasio? Tendrá su propia licencia de prueba de 30 días.'))return;const n=fresh();n.dev.name=S.dev.name||'';n.cur=JSON.parse(JSON.stringify(S.cur||n.cur));n.cards=mergeCards(S.cards,[]);n.alt=(S.alt||[]).concat([stripAlt(S)]);S=n;UI.tab='hoy';UI.sub=null;UI.mid=null;UI.cardG=null;save();render()},
   delGym(d){const alt=S.alt||[],t=alt[+d.i];if(!t||t.gym)return;S.alt=alt.filter((_,j)=>j!==+d.i);save();render()},
   roleG(){if(S.gym&&S.gym.sk)return askRole('gestor');if(S.gym&&!confirm('Este teléfono ya tiene datos de otro gimnasio. Crear uno nuevo los reemplaza. ¿Seguir?'))return;root.innerHTML=roleForm('G')},
   roleP(){if(S.gym)return askRole('puerta');root.innerHTML=roleForm('P')},
