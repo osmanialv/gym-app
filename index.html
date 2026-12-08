@@ -12509,7 +12509,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v1.033',DEV_PHONE='';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v1.034',DEV_PHONE='';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -13036,7 +13036,7 @@ function readPlans(){document.querySelectorAll('.planRow').forEach(r=>{const p=p
 const actions={
   tab(d){UI.tab=d.t;UI.sub=null;UI.mid=null;UI.q='';render()},
   roleG(){if(S.gym&&S.gym.sk)return askRole('gestor');if(S.gym&&!confirm('Este teléfono ya tiene datos de otro gimnasio. Crear uno nuevo los reemplaza. ¿Seguir?'))return;root.innerHTML=roleForm('G')},
-  roleP(){if(S.gym&&!S.gym.sk)return askRole('puerta');if(S.gym&&!confirm('Este teléfono ya tiene el gimnasio de un dueño. Entrar como entrenador lo reemplaza. ¿Seguir?'))return;root.innerHTML=roleForm('P')},
+  roleP(){if(S.gym)return askRole('puerta');root.innerHTML=roleForm('P')},
   roleS(){if(K||S.cards.length)return askRole('socio');S.mode='socio';save();render()},
   async enterRole(d){const pin=val('apin');try{await persistQ;await openEnv(readStore(),pin)}catch(e){toast('PIN incorrecto');return}S.mode=d.r;UI.tab=d.r==='gestor'?'hoy':UI.tab;save();render()},
   async forcePin(){if(!await newPin())return;save();await persistQ;UI.flash='PIN activado';render()},roleBack(){render()},
@@ -13045,6 +13045,7 @@ const actions={
     S.gym={id:pk.slice(0,8),name:n,pk,sk:b64u(kp.secretKey)};S.dev.name=d||'Dueño';S.mode='gestor';S.sch={o:val('ho')||'08:00',c:val('hc')||'20:00'};S.ref=val('gref').toUpperCase().replace(/[^A-Z0-9\-]/g,'').slice(0,16);S.first=dayNum();S.plans=[{id:'p1',name:'Mensual',price:0,days:30,cur:'CUP'}];UI.tab='mas';save();render()},
   async mkPuerta(){const n=val('dn'),g=parsePayload(val('gc'),'CG1G.');if(!n){toast('Escribe tu nombre');return}
     if(!g||g.length<2){toast('Código del gimnasio no válido');return}
+    if(S.gym&&S.gym.sk){toast('Este teléfono es del dueño y no se puede cambiar de gimnasio');return}
     S.gym={id:g[1].slice(0,8),name:g[0],pk:g[1]};S.dev.name=n;S.mode='puerta';save();await persistQ;render()},
   camGC(){camInto('cv','cm',t=>{const g=parsePayload(t,'CG1G.');if(g){$('#gc').value=t;stopCam();$('#cb').classList.remove('on');toast('Código leído')}})},
   camDoor(){camInto('cv','cm',doorScan)},
