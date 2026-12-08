@@ -107,6 +107,13 @@ nav.hid{transform:translateY(110%)}
 .fch{display:flex;gap:8px;margin:8px 0}.fchip{width:auto;padding:8px 14px;border-radius:999px;border:1.5px solid #D9D6CE;background:#fff;font-size:13px;font-weight:600;color:#3A4150}.fchip.on{background:#17653F;border-color:#17653F;color:#fff}
 details.ros summary{display:flex;align-items:center;gap:8px;list-style:none}details.ros summary::-webkit-details-marker{display:none}details.ros label{display:block;margin-top:12px;font-size:13px;color:#5B6068}
 .two2n{display:flex;gap:8px}.two2n input{flex:1;min-width:0}.two2n button{width:auto;white-space:nowrap}.notes{margin:6px 0}
+.rsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-bottom:12px}.rsum div{background:#F4F2ED;border-radius:12px;padding:10px 4px}.rsum b{display:block;font-size:24px;line-height:1.1}.rsum span{display:block;font-size:11px;color:#5B6068;margin-top:4px;line-height:1.25}
+details.ros{padding:12px 0}details.ros>*:not(summary){margin-left:0;margin-right:0}details.ros summary{padding-bottom:8px}
+details.ros label{display:block;margin:16px 0 6px!important;font-size:13px;font-weight:600;color:#3A4150}
+details.ros input,details.ros textarea{margin:0}details.ros .btn,details.ros .ghost,details.ros .as{margin-top:10px}
+details.ros .two2n{align-items:stretch}details.ros .two2n button{margin-top:0;padding:0 14px}
+details.ros .notes{margin:10px 0 0;display:flex;flex-direction:column;gap:6px}details.ros .nutOut{margin-top:10px}details.ros .nutOut .qr{margin:10px 0}
+.fch{margin:10px 0 14px}
 </style>
 </head>
 <body>
@@ -12515,7 +12522,7 @@ var qrcode = function() {
 <script>(function(){
 'use strict';
 const KEY='mygym-v1';
-const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v1.039',DEV_PHONE='';
+const VENDOR_PK='cwl4WDtL0Gpg5VtKusHhf64QGw791V5zAMtch0bLih8',RATE_PK='K6pl52D6vY3LZoAw8oHZjkkrq7RQMa1OS5AckVNXKCA',DEV_CARD='9224069993403035',DEV_NAME='',APP_VER='v1.040',DEV_PHONE='';
 const enc=new TextEncoder(),dec=new TextDecoder();
 const $=s=>document.querySelector(s);
 function b64u(u8){let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -12711,7 +12718,7 @@ function rosterHtml(){const r=S.roster,t=dayNum();
   const L=rosterStat(r),hoy=L.filter(x=>x.today).length,due=L.filter(x=>x.due).length,miss=L.filter(x=>x.miss&&!x.exp).length,f=UI.rf||'all';
   const vis=L.filter(x=>f==='due'?x.due:f==='miss'?x.miss:true).sort((a,b)=>f==='miss'?(a.dd===null)-(b.dd===null)||(b.dd||0)-(a.dd||0):a.m[1].localeCompare(b.m[1]));
   const chip=(k,tx)=>`<button class="fchip ${f===k?'on':''}" data-act="rf" data-f="${k}">${tx}</button>`;
-  return`<h2>Mis socios (${L.length})</h2><div class="card"><div class="sumg"><div><b>${hoy}</b><span>entrenaron hoy</span></div><div><b>${due}</b><span>por vencer o vencidos</span></div><div><b>${miss}</b><span>sin venir 7+ días</span></div></div>
+  return`<h2>Mis socios (${L.length})</h2><div class="card"><div class="rsum"><div><b>${hoy}</b><span>entrenaron hoy</span></div><div><b>${due}</b><span>por vencer o vencidos</span></div><div><b>${miss}</b><span>sin venir 7+ días</span></div></div>
 <div class="fch">${chip('all','Todos')}${chip('due','Por vencer')}${chip('miss','Sin venir')}</div>
 <div class="list">${vis.map(x=>{const m=x.m,n=RN(m[0]),est=m[3]>=t?(m[3]-t<=7?'warn':'ok'):'bad';
   return`<details class="row hist ros" data-mid="${esc(m[0])}" ${UI.openMid===m[0]?'open':''}><summary><span class="grow"><b>${esc(m[1])}</b><span class="sub"> ${x.today?'· ✅ hoy':x.lv?'· hace '+x.dd+' d':'· sin visitas aquí'}</span></span><span class="chip ${est}">${m[3]>=t?'Hasta '+fmtDay(m[3]):(m[3]?'Vencida':'Sin pago')}</span></summary>
